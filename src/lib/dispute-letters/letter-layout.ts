@@ -42,6 +42,30 @@ function replaceLetterSentenceDashesLine(line: string): string {
   return next.replace(/[^\S\n]{2,}/g, ' ')
 }
 
+const IDENTITY_HEADING_RE = /^\s*(?:\*\*)?(Consumer Identification|CONSUMER INFORMATION)(?:\*\*)?\s*:?\s*$/
+const HEADER_IDENTITY_RE = /^\s*(?:\*\*)?(Date of Birth|DOB|Social Security Number|SSN)\b[^:\n]{0,20}:/i
+
+/**
+ * Date of birth and SSN belong only under Consumer Identification. Drop any copy of them
+ * above that heading (older letters printed them under the name and address).
+ */
+export function stripHeaderIdentityLines(lines: string[]): string[] {
+  const heading = lines.findIndex((line) => IDENTITY_HEADING_RE.test(line))
+  if (heading <= 0) return lines
+  return [...lines.slice(0, heading).filter((line) => !HEADER_IDENTITY_RE.test(line)), ...lines.slice(heading)]
+}
+
+/** Same rule for a prebuilt preview layout (e.g. one returned by the letters API). */
+export function stripHeaderIdentityBlocks(layout: LetterPreviewLayout): LetterPreviewLayout {
+  const text = (block: LetterPreviewBlock) => (block.kind === 'spacer' ? '' : block.text)
+  const heading = layout.blocks.findIndex((block) => IDENTITY_HEADING_RE.test(text(block)))
+  if (heading <= 0) return layout
+  return {
+    ...layout,
+    blocks: [...layout.blocks.slice(0, heading).filter((block) => !HEADER_IDENTITY_RE.test(text(block))), ...layout.blocks.slice(heading)],
+  }
+}
+
 export function normalizeLetterSource(text: string): string {
   let next = text.trim()
   next = next.replace(/```[\w]*\n?/g, '').replace(/```/g, '')
@@ -49,6 +73,7 @@ export function normalizeLetterSource(text: string): string {
   next = next.replace(/^[-*_]{3,}\s*$/gm, '')
   next = next.replace(/^(\s*)(?:[•▪◦]|\-|\*|\+)\s+/gm, '$1● ')
   next = replaceLetterSentenceDashes(next)
+  next = stripHeaderIdentityLines(next.split('\n')).join('\n')
   next = next.replace(/\n{3,}/g, '\n\n')
   return next.trim()
 }

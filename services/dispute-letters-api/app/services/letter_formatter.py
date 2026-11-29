@@ -78,6 +78,20 @@ def _replace_letter_sentence_dashes_line(line: str) -> str:
     return line
 
 
+_IDENTITY_HEADING_RE = re.compile(r"^\s*(?:\*\*)?(Consumer Identification|CONSUMER INFORMATION)(?:\*\*)?\s*:?\s*$")
+_HEADER_IDENTITY_RE = re.compile(r"^\s*(?:\*\*)?(Date of Birth|DOB|Social Security Number|SSN)\b[^:\n]{0,20}:", re.IGNORECASE)
+
+
+def strip_header_identity(text: str) -> str:
+    """Keep DOB and SSN only under Consumer Identification; drop copies above that heading."""
+    lines = text.split("\n")
+    heading = next((i for i, line in enumerate(lines) if _IDENTITY_HEADING_RE.match(line)), -1)
+    if heading <= 0:
+        return text
+    head = [line for line in lines[:heading] if not _HEADER_IDENTITY_RE.match(line)]
+    return "\n".join(head + lines[heading:])
+
+
 def normalize_letter_source(text: str) -> str:
     """Clean agent output while preserving controlled **bold** markup."""
     text = text.strip()
@@ -88,6 +102,7 @@ def normalize_letter_source(text: str) -> str:
     # Normalize bullet markers to a filled circle for consistent print layout
     text = re.sub(r"^(\s*)(?:[•▪◦]|\-|\*|\+)\s+", r"\1● ", text, flags=re.MULTILINE)
     text = replace_letter_sentence_dashes(text)
+    text = strip_header_identity(text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 

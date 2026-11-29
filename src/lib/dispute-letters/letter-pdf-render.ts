@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pdfSafeText } from '@/lib/credit-intelligence-pdf'
-import { letterLayout } from '@/lib/dispute-letters/letter-layout'
+import { letterLayout, stripHeaderIdentityBlocks } from '@/lib/dispute-letters/letter-layout'
 import type { LetterPacketAttachment } from '@/lib/dispute-letters/letter-identity-attachments'
 import { isPdfBytes } from '@/lib/dispute-letters/letter-zip'
 import type { GeneratedLetter, LetterPreviewBlock, LetterPreviewLayout } from '@/lib/dispute-letters/types'
@@ -25,7 +25,7 @@ type LetterPdfSource = {
 }
 
 export function layoutForLetter(letter: LetterPdfSource): LetterPreviewLayout {
-  if (letter.preview?.blocks?.length) return letter.preview
+  if (letter.preview?.blocks?.length) return stripHeaderIdentityBlocks(letter.preview)
   return letterLayout(letter.markdown || letter.plain_text || '')
 }
 

@@ -205,3 +205,20 @@ def test_docx_embeds_cursive_signature_image():
     assert "letter-signatory-name" in html
     assert "letter-signature" in html
     assert "Jane Consumer" in html
+
+
+def test_dob_and_ssn_stay_out_of_the_header():
+    from app.services.letter_formatter import normalize_letter_source
+
+    # Fake test data only.
+    text = (
+        "November 24, 2026\n\nJANE CONSUMER\n123 Main St\nAnytown, NJ 08000\n"
+        "Date of Birth: January 1, 1980\nSocial Security Number: 000-00-0000\n\n"
+        "Consumer Identification\nFull Name: Jane Consumer\n"
+        "Date of Birth: January 1, 1980\nSocial Security Number: 000-00-0000\n"
+    )
+    out = normalize_letter_source(text)
+    head, _, body = out.partition("Consumer Identification")
+    assert "Date of Birth" not in head and "Social Security" not in head
+    assert "Date of Birth: January 1, 1980" in body
+    assert "Social Security Number: 000-00-0000" in body
