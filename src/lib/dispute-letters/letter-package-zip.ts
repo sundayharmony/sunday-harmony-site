@@ -2,7 +2,7 @@ import { disputeLettersJson } from '@/lib/dispute-letters/api-client'
 import { currentLetters } from '@/lib/dispute-letters/current-letters'
 import { listDisputeSessionsForApplication, getDisputeSessionById } from '@/lib/dispute-letters/db'
 import {
-  getRoundNumberForSession,
+  bureauRoundForSession,
   loadLetterPackageForSession,
   markLetterPackageZipBuilding,
   markLetterPackageZipFailed,
@@ -113,7 +113,7 @@ export function zipLetterKeys(letters: readonly StoredZipLetter[]): string[] {
 
 export async function resolveZipDownloadFilename(sessionId: string): Promise<string> {
   const row = await getDisputeSessionById(sessionId)
-  let round = (await getRoundNumberForSession(sessionId)) || 0
+  let round = (await bureauRoundForSession(sessionId)) || 0
   if (!round && row?.application_uuid) {
     const sessions = await listDisputeSessionsForApplication(row.application_uuid)
     round = disputeLetterRoundIndex(sessions, sessionId)

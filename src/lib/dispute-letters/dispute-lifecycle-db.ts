@@ -2,6 +2,8 @@ import { getSupabase } from '@/lib/supabase'
 import { currentLetters } from '@/lib/dispute-letters/current-letters'
 import {
   appendStatusEvent,
+  bureausOfTradelines,
+  countBureauRound,
   buildLetterPackageSnapshot,
   buildPriorDisputeMarks,
   comparisonUpdatesForItems,
@@ -62,6 +64,7 @@ import {
   type HistoricalPlan,
 } from '@/lib/dispute-letters/round1-backfill'
 import type { Tradeline } from '@/lib/dispute-letters/types'
+export { bureausOfTradelines } from '@/lib/dispute-letters/dispute-lifecycle'
 import { accountMatchTokens, accountMatchTokensOverlap } from '@/lib/dispute-letters/tradeline-progress'
 
 function emptyWorkflow() {
@@ -1603,9 +1606,12 @@ export async function openOrCreateRound(params: {
   forceNewRound?: boolean
 }): Promise<{ round: DisputeRoundRow; created: boolean } | { error: string }> {
   const rounds = await listRoundsForCase(params.caseId)
-  const draft = [...rounds]
-    .reverse()
-    .find((r) => r.status === 'draft' || r.status === 'letters_ready')
+  // A round belongs to the report (session) that planned it. Reports are often one bureau each
+  // (TransUnion, Experian, Equifax uploads), so another report's open round is never reused:
+  // that used to hand the Equifax plan the TransUnion round and wipe its items.
+  const reusable = (r: DisputeRoundRow) =>
+    (r.status === 'draft' || r.status === 'letters_ready') && (!r.session_id || r.session_id === params.sessionId)
+  const draft = [...rounds].reverse().find(reusable)
   if (draft && !params.forceNewRound) {
     const { data, error } = await getSupabase()
       .from('dispute_rounds')
@@ -1620,10 +1626,10 @@ export async function openOrCreateRound(params: {
     return { round: data as DisputeRoundRow, created: false }
   }
 
-  const latest = rounds[rounds.length - 1]
-  if (latest && !isRoundClosedForNext(latest.status) && !params.forceNewRound) {
+  const latestOwn = [...rounds].reverse().find((r) => r.session_id === params.sessionId)
+  if (latestOwn && !isRoundClosedForNext(latestOwn.status) && !params.forceNewRound) {
     return {
-      error: `Round ${latest.round_number} is still ${latest.status}. Mark it mailed/closed before starting the next round (or force).`,
+      error: `Round ${latestOwn.round_number} is still ${latestOwn.status}. Mark it mailed/closed before starting the next round (or force).`,
     }
   }
 
@@ -1645,6 +1651,48 @@ export async function openOrCreateRound(params: {
 
   if (error) return { error: error.message }
   return { round: data as DisputeRoundRow, created: true }
+}
+
+/**
+ * The dispute round this letter is for, counted per bureau: 1 + earlier rounds that already
+ * disputed any of these bureaus. Round rows are numbered per client (one per batch), so an
+ * Equifax report generated after a TransUnion round sits in row 2 but is still Round 1 for
+ * Equifax and must get Round 1 letters (up to 7 items, standard bureau dispute).
+ */
+export async function bureauRoundNumber(params: {
+  caseId: string
+  roundNumber: number
+  bureaus: Set<string>
+}): Promise<number> {
+  if (!params.bureaus.size) return params.roundNumber
+  const earlier = (await listRoundsForCase(params.caseId)).filter((r) => r.round_number < params.roundNumber)
+  if (!earlier.length) return 1
+  const { data, error } = await getSupabase()
+    .from('dispute_round_items')
+    .select('round_id,item_id')
+    .in(
+      'round_id',
+      earlier.map((r) => r.id)
+    )
+  if (error) return params.roundNumber
+  return countBureauRound({
+    earlierRoundIds: earlier.map((r) => r.id),
+    roundItems: (data || []) as { round_id: string; item_id: string }[],
+    items: await listItemsForCase(params.caseId),
+    bureaus: params.bureaus,
+  })
+}
+
+/** Per-bureau round for a session's current round (letter titles, ZIP names). */
+export async function bureauRoundForSession(sessionId: string): Promise<number | null> {
+  const round = await findRoundForSession(sessionId)
+  if (!round) return null
+  const session = await getDisputeSessionById(sessionId)
+  return bureauRoundNumber({
+    caseId: round.case_id,
+    roundNumber: round.round_number,
+    bureaus: bureausOfTradelines(session?.report_json?.tradelines || []),
+  })
 }
 
 export async function upsertRoundItemsFromTradelines(params: {

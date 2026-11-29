@@ -9,6 +9,8 @@ import {
 import {
   listItemsForCase,
   loadDisputeLifecycleForApplication,
+  bureauRoundNumber,
+  bureausOfTradelines,
   openLifecycleRoundForPlan,
   syncLifecycleOnPlan,
 } from '@/lib/dispute-letters/dispute-lifecycle-db'
@@ -111,7 +113,14 @@ export async function POST(request: NextRequest, { params }: Params) {
       enrichedSelections = enrichPlanSelectionsWithItemStatus(selectionList, tradelines, items)
     }
 
-    const roundNumber = opened.skipped ? 1 : opened.roundNumber
+    // Letter rules follow this report's bureaus, not the client-wide round row number.
+    const roundNumber = opened.skipped
+      ? 1
+      : await bureauRoundNumber({
+          caseId: opened.caseId,
+          roundNumber: opened.roundNumber,
+          bureaus: bureausOfTradelines(tradelines),
+        })
     let selectionsForPlan = enrichedSelections.length ? enrichedSelections : selectionList
 
     // Optional Gemini Basis rewrite (off by default). Never sends DOB/SSN/address.
@@ -199,7 +208,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       },
       dispute_round: lifecycle.skipped
         ? null
-        : { id: lifecycle.roundId, round_number: lifecycle.roundNumber },
+        : { id: lifecycle.roundId, round_number: roundNumber },
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to build plan'

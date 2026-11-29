@@ -56,6 +56,7 @@ async def run_letter_job(
     consumer_addresses: list[str] | None = None,
     consumer_ssn: str | None = None,
     consumer_dob: str | None = None,
+    round_number: int | None = None,
     on_event: ProgressCallback | None = None,
 ) -> dict[str, Any]:
     """Generate current letters for a session. Does not upload .txt copies to storage."""
@@ -91,7 +92,9 @@ async def run_letter_job(
         if not plan_resp:
             raise RuntimeError("No dispute plan found. Call /internal/disputes/plan first.")
         session_row = get_session_row(session_id) or {}
-        round_number = session_letter_round(session_id, session_row.get("application_uuid"))
+        if not round_number or round_number < 1:
+            # Older callers: report upload order, the previous behavior.
+            round_number = session_letter_round(session_id, session_row.get("application_uuid"))
 
         plans = plan_resp.plans
         if plan_ids:
@@ -186,6 +189,7 @@ def spawn_letter_job(
     consumer_addresses: list[str] | None = None,
     consumer_ssn: str | None = None,
     consumer_dob: str | None = None,
+    round_number: int | None = None,
 ) -> None:
     existing = _letter_jobs.get(session_id)
     if existing and not existing.done():
@@ -202,6 +206,7 @@ def spawn_letter_job(
                 consumer_addresses=consumer_addresses,
                 consumer_ssn=consumer_ssn,
                 consumer_dob=consumer_dob,
+                round_number=round_number,
             )
         except Exception:
             pass

@@ -67,11 +67,15 @@ export default function DisputeReviewStep({
 
   useEffect(() => {
     if (!sessionId) return
+    // Drop the previous report's accounts first so a step change can't save them into this report.
+    let cancelled = false
+    setTradelines([])
     setReportMeta(null)
     setPriorMarks({})
     setError('')
     Promise.all([fetchDisputeReport(sessionId), fetchPriorDisputeMarks(sessionId)])
       .then(([data, prior]) => {
+        if (cancelled) return
         setReportMeta({
           source: data.report.source,
           consumer: data.report.consumer?.name || 'Consumer',
@@ -93,7 +97,12 @@ export default function DisputeReviewStep({
           setTradelines(tls)
         }
       })
-      .catch(() => setError('Failed to load report'))
+      .catch(() => {
+        if (!cancelled) setError('Failed to load report')
+      })
+    return () => {
+      cancelled = true
+    }
   }, [sessionId])
 
   const filtered = useMemo(() => {

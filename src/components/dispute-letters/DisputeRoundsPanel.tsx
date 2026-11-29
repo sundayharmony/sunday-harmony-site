@@ -140,6 +140,22 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
   const hasCompletedRound = Boolean(snapshot?.hasCompletedRound)
   const showNextRound = Boolean(snapshot?.hasUpdatedReportForNextRound)
 
+  // Rows are numbered per client, but each bureau has its own round count: an Equifax batch
+  // after a TransUnion round reads "Round 1 · Equifax", not "Round 2".
+  const roundLabels: string[] = []
+  const seen: Record<string, number> = {}
+  for (const round of snapshot?.rounds || []) {
+    const pkg = snapshot?.packages?.find((row) => row.package.round_id === round.id)
+    const bureaus = [...new Set((pkg?.members || []).map((member) => member.bureau).filter(Boolean))]
+    if (!bureaus.length) {
+      roundLabels.push(`Round ${round.round_number}`)
+      continue
+    }
+    const n = Math.max(...bureaus.map((b) => seen[b] || 0)) + 1
+    for (const b of bureaus) seen[b] = n
+    roundLabels.push(`Round ${n} · ${bureaus.map((b) => BUREAU_LABELS[b as keyof typeof BUREAU_LABELS] || b).join(', ')}`)
+  }
+
   if (!snapshot) {
     return (
       <div className="rounded-xl border border-brand-border bg-white p-4">
@@ -246,7 +262,7 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
         {snapshot.rounds.length === 0 ? (
           <span className="text-sm text-brand-dim">No rounds opened yet.</span>
         ) : (
-          snapshot.rounds.map((round) => {
+          snapshot.rounds.map((round, index) => {
             const pkg =
               snapshot.packages?.find((row) => row.package.round_id === round.id && row.package.is_active) ||
               snapshot.packages?.find((row) => row.package.round_id === round.id) ||
@@ -256,6 +272,7 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
             <RoundCard
               key={round.id}
               round={round}
+              label={roundLabels[index]}
               pkg={pkg}
               active={snapshot.activeRound?.id === round.id}
               sendProgress={
@@ -380,11 +397,13 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
 
 function RoundCard({
   round,
+  label,
   pkg,
   active,
   sendProgress,
 }: {
   round: DisputeRoundRow
+  label?: string
   pkg: LetterPackageSnapshot | null
   active: boolean
   sendProgress?: { selected: number; sent: number; complete: boolean }
@@ -398,7 +417,7 @@ function RoundCard({
       }`}
     >
       <div className="font-bold text-brand-text">
-        Round {round.round_number}
+        {label || `Round ${round.round_number}`}
         <span className="ml-2 font-medium text-brand-dim">
           {pkg?.workflow.label ||
             (sendProgress?.complete

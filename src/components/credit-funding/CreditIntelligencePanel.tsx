@@ -131,6 +131,9 @@ export default function CreditIntelligencePanel({
   }, [initialView, initialLetterStep, initialSessionId, section])
 
   function selectSession(id: string) {
+    // Each report (often one bureau) has its own letters: start its steps from the top
+    // instead of staying on the last report's Letters or Confirm step.
+    if (id !== activeId) setLetterStep('health')
     setActiveId(id)
     const s = sessions.find((x) => x.id === id)
     setIntelligence(s ? intelligenceFromSession(s) : null)

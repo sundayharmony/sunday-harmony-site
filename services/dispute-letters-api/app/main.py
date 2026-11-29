@@ -527,6 +527,7 @@ async def generate_letters_start(
         consumer_addresses=body.consumer_addresses,
         consumer_ssn=body.consumer_ssn,
         consumer_dob=body.consumer_dob,
+        round_number=body.round_number,
     )
     return {
         "status": "generating",

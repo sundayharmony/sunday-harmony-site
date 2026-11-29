@@ -263,7 +263,7 @@ export default function DisputeLettersResultStep({
             ? 'Generate, then Download all (ZIP) — it packs the same letter PDFs as Download .pdf (with photo ID, proof of residence, and Social Security card). Or download each bureau PDF one at a time. Downloading does not mark items Sent.'
             : skipped.length
               ? 'Add missing furnisher addresses on Confirm and generate again.'
-              : 'No letters for this report yet. Go back to Disputes, select the items to dispute (up to 7 per bureau in Round 1), then Confirm and Generate.'}
+              : 'No letters for this report yet. Click Select items for letters, pick the accounts to dispute (up to 7 per bureau in Round 1), then Confirm and Generate.'}
         </p>
         {letters.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm text-green-900">
@@ -312,6 +312,19 @@ export default function DisputeLettersResultStep({
               className="rounded-lg border border-green-700 bg-white px-4 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-50"
             >
               {busy === 'sent' ? 'Saving…' : 'Confirm All Letters Sent'}
+            </button>
+          )}
+          {embedded && onStepChange && (
+            <button
+              type="button"
+              onClick={() => onStepChange('review')}
+              className={
+                letters.length
+                  ? 'rounded-lg border border-brand-border bg-white px-4 py-2 text-sm font-semibold text-brand-text hover:bg-neutral-50'
+                  : 'rounded-lg bg-brand-text px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800'
+              }
+            >
+              {letters.length ? 'Make more letters from this report' : 'Select items for letters'}
             </button>
           )}
           {embedded && onBackToAnalysis ? (

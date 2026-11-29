@@ -659,6 +659,30 @@ export function shouldAppendStatusEvent(
   )
 }
 
+/** Bureaus a report covers (a single-bureau upload gives one; a 3-bureau report gives all). */
+export function bureausOfTradelines(tradelines: { bureaus?: readonly string[] | null }[]): Set<string> {
+  const out = new Set<string>()
+  for (const tl of tradelines) for (const b of tl.bureaus || []) out.add(b)
+  return out
+}
+
+/** 1 + how many of the earlier rounds already disputed any of these bureaus. */
+export function countBureauRound(params: {
+  earlierRoundIds: string[]
+  roundItems: { round_id: string; item_id: string }[]
+  items: { id: string; bureau: string }[]
+  bureaus: Set<string>
+}): number {
+  const earlier = new Set(params.earlierRoundIds)
+  const bureauOf = new Map(params.items.map((item) => [item.id, item.bureau]))
+  const touched = new Set(
+    params.roundItems
+      .filter((row) => earlier.has(row.round_id) && params.bureaus.has(bureauOf.get(row.item_id) || ''))
+      .map((row) => row.round_id)
+  )
+  return touched.size + 1
+}
+
 export function nextRoundNumber(rounds: { round_number: number }[]): number {
   if (!rounds.length) return 1
   return Math.max(...rounds.map((r) => r.round_number)) + 1

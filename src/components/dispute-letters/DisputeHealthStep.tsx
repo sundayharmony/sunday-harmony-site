@@ -54,6 +54,8 @@ export default function DisputeHealthStep({
 
   useEffect(() => {
     if (!sessionId) return
+    // Drop the previous report's accounts first so a step change can't save them into this report.
+    setTradelines([])
     setData(null)
     setPriorMarks({})
     setError('')

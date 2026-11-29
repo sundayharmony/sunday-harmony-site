@@ -83,8 +83,9 @@ export function DisputeLettersStepStrip({
             else if (href) window.location.assign(href)
           }
 
+          // Letters only shows what was already generated, so it is always reachable.
           const canNavigate =
-            !isUpcoming &&
+            (!isUpcoming || slug === 'letters') &&
             ((embedded && !!onStepChange && isLetterStep) || Boolean(href))
 
           const interactive = !canNavigate ? (

@@ -64,9 +64,13 @@ export async function POST(request: NextRequest, { params }: Params) {
         { status: 409 }
       )
     }
+    // Per-bureau round (an Equifax report after a TransUnion round is still Round 1).
+    const { bureauRoundForSession } = await import('@/lib/dispute-letters/dispute-lifecycle-db')
+    const roundNumber = await bureauRoundForSession(id).catch(() => null)
     const payload = JSON.stringify({
       session_id: id,
       plan_ids: body.plan_ids ?? null,
+      round_number: roundNumber,
       consumer_name: consumer.consumer_name,
       consumer_addresses: consumer.consumer_addresses,
       consumer_ssn: consumer.consumer_ssn,

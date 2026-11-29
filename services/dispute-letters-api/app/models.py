@@ -265,6 +265,8 @@ class GenerateLettersRequest(BaseModel):
     consumer_addresses: list[str] | None = None
     consumer_ssn: str | None = None
     consumer_dob: str | None = None
+    # Dispute round for this report's bureaus (from the website); titles say "RD {n}".
+    round_number: int | None = None
 
 
 class GeneratedLetter(BaseModel):
