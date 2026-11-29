@@ -171,15 +171,25 @@ export default function DisputeLettersResultStep({
 
   useEffect(() => {
     if (!sessionId) return
+    // Switching reports (e.g. TransUnion to Equifax) must not keep showing the previous report's letters.
+    let current = true
+    setLetters([])
+    setActive(null)
+    setSkipped([])
+    setPkg(null)
+    setError('')
     fetchDisputeLetters(sessionId)
       .then((d) => {
+        if (!current) return
         setLetters(d.letters)
-        if (d.letters[0]) setActive(d.letters[0])
+        setActive(d.letters[0] || null)
       })
-      .catch(() => setError('Failed to load letters'))
+      .catch(() => {
+        if (current) setError('Failed to load letters')
+      })
     fetchLetterGenerateStatus(sessionId)
       .then((job) => {
-        if (job.skipped?.length) setSkipped(job.skipped)
+        if (current && job.skipped?.length) setSkipped(job.skipped)
       })
       .catch(() => {
         /* job status is optional */
@@ -193,6 +203,9 @@ export default function DisputeLettersResultStep({
       }
     } catch {
       /* ignore */
+    }
+    return () => {
+      current = false
     }
   }, [sessionId, refreshPackage])
 
@@ -248,7 +261,9 @@ export default function DisputeLettersResultStep({
         <p className={`mt-2 text-sm ${letters.length ? 'text-green-800' : 'text-amber-900'}`}>
           {letters.length
             ? 'Generate, then Download all (ZIP) — it packs the same letter PDFs as Download .pdf (with photo ID, proof of residence, and Social Security card). Or download each bureau PDF one at a time. Downloading does not mark items Sent.'
-            : 'Add missing furnisher addresses on Confirm and generate again.'}
+            : skipped.length
+              ? 'Add missing furnisher addresses on Confirm and generate again.'
+              : 'No letters for this report yet. Go back to Disputes, select the items to dispute (up to 7 per bureau in Round 1), then Confirm and Generate.'}
         </p>
         {letters.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm text-green-900">
