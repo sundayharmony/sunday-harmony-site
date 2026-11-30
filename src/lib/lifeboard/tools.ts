@@ -41,6 +41,17 @@ export function taskArea(title: string): 'credit_funding' | 'marketing_ops' {
   return CREDIT_WORDS.test(title) ? 'credit_funding' : 'marketing_ops'
 }
 
+/** Credit/funding to-dos often name the client, so only a generic label leaves the site. */
+export function safeTaskTitle(title: string): string {
+  return taskArea(title) === 'credit_funding' ? 'Credit / funding task (details on the site)' : title
+}
+
+/** Follow-ups worth showing: leads already in conversation, scoring 50+ (CLAUDE.md: under 50 don't contact). */
+export function isActionableFollowUp(stage: PipelineStage, score: unknown): boolean {
+  if (!['emailed', 'contacted', 'offer_made'].includes(stage)) return false
+  return score == null || score === '' || Number(score) >= 50
+}
+
 function requireDb() {
   if (!isSupabaseConfigured()) throw new Error('Database not configured')
   return getSupabase()
@@ -50,7 +61,7 @@ const openTasks: LifeboardTool = {
   name: 'open_tasks',
   title: 'Open tasks and deadlines',
   description:
-    'Open and in-progress staff to-dos with priority and due date, soonest first, each tagged marketing_ops or credit_funding. Titles only.',
+    'Open and in-progress staff to-dos with priority and due date, soonest first, each tagged marketing_ops or credit_funding. Marketing titles only; credit/funding titles are replaced with a generic label.',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true },
   async run() {
@@ -64,7 +75,7 @@ const openTasks: LifeboardTool = {
     const today = easternYmd()
     const tasks = (data || []).map((t) => ({
       id: t.id,
-      title: String(t.title || ''),
+      title: safeTaskTitle(String(t.title || '')),
       area: taskArea(String(t.title || '')),
       priority: t.priority,
       status: t.status,
@@ -79,7 +90,7 @@ const leadActivity: LifeboardTool = {
   name: 'lead_activity',
   title: 'Lead activity',
   description:
-    'Marketing outreach for today or this week (Mon to today, Eastern): cold emails sent, leads contacted, leads that moved to Contacted or further (talked to), follow-ups due in the next 7 days, and the pipeline by stage. Business names only.',
+    'Marketing outreach for today or this week (Mon to today, Eastern): cold emails sent, leads contacted, leads that moved to Contacted or further (talked to), follow-ups due in the next 7 days for leads already emailed or further and scoring 50+, and the pipeline by stage. Business names only.',
   inputSchema: {
     type: 'object',
     properties: { period: { type: 'string', enum: ['today', 'week'], description: 'Default week' } },
@@ -110,7 +121,7 @@ const leadActivity: LifeboardTool = {
     }
     const movedUp = (moved.data || []).filter((r) => talked.includes(stageFromStorage(r.pipeline_stage)))
     const followUps = (follow.data || [])
-      .filter((r) => !['won', 'lost_nurture'].includes(stageFromStorage(r.pipeline_stage)))
+      .filter((r) => isActionableFollowUp(stageFromStorage(r.pipeline_stage), r.prospect_score))
       .map((r) => ({
         business: String(r.business || 'Unnamed lead'),
         stage: label(r.pipeline_stage),

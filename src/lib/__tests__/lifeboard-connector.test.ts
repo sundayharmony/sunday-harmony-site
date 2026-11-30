@@ -45,6 +45,16 @@ describe('Life Board connector', () => {
     assert.equal(taskArea('Post IG carousel'), 'marketing_ops')
   })
 
+  it('hides client names in credit tasks and skips low-score or uncontacted follow-ups', async () => {
+    const { safeTaskTitle, isActionableFollowUp } = await import('../lifeboard/tools')
+    assert.equal(safeTaskTitle('Print and mail dispute letters for Jane Doe').includes('Jane'), false)
+    assert.equal(safeTaskTitle('Post IG carousel'), 'Post IG carousel')
+    assert.equal(isActionableFollowUp('uncontacted', 90), false)
+    assert.equal(isActionableFollowUp('emailed', 8), false)
+    assert.equal(isActionableFollowUp('emailed', 72), true)
+    assert.equal(isActionableFollowUp('contacted', null), true)
+  })
+
   it('MCP endpoint asks for a token and points at discovery', async () => {
     const { POST } = await import('../../app/api/lifeboard/mcp/route')
     const res = await POST(req('/api/lifeboard/mcp', { method: 'POST', body: '{}' }))
