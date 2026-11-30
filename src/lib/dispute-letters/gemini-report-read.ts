@@ -69,7 +69,7 @@ function blankTradeline(partial: Partial<Tradeline> & Pick<Tradeline, 'id' | 'cr
     analysis_notes: '',
     suggested_dispute_reason: '',
     dispute_bureaus: [],
-    dispute_furnisher: true,
+    dispute_furnisher: false,
     legal_flags: [],
     repair_priority: 'none',
     item_category: '',

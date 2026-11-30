@@ -169,7 +169,8 @@ class Tradeline(BaseModel):
     analysis_notes: str = ""
     suggested_dispute_reason: str = ""
     dispute_bureaus: list[BureauCode] = Field(default_factory=list)
-    dispute_furnisher: bool = True
+    # Furnisher letters are opt-in; staff tick them per account.
+    dispute_furnisher: bool = False
     legal_flags: list[str] = Field(default_factory=list)
     repair_priority: RepairPriority = "none"
     item_category: str = ""

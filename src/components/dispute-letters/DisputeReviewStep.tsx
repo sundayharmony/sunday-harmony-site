@@ -85,6 +85,9 @@ export default function DisputeReviewStep({
         const tls = data.report.tradelines.map((t) => ({
           ...t,
           dispute_bureaus: t.dispute_bureaus?.length ? t.dispute_bureaus : t.bureaus || [],
+          // Furnisher letters are opt-in. Older analyses saved every account with it on;
+          // keep a saved choice only on accounts already picked for a letter.
+          dispute_furnisher: t.selected ? Boolean(t.dispute_furnisher) : false,
           dispute_reason:
             t.dispute_reason ||
             t.suggested_dispute_reason ||
