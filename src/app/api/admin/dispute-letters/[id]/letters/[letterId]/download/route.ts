@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireCreditFundingStaffSession } from '@/lib/stripe-admin-auth'
 import { buildAndStoreLetterPdf, sessionEnclosureSignature } from '@/lib/dispute-letters/letter-package-zip'
 import { readStoredLetterDocxForSession } from '@/lib/dispute-letters/letter-docx-store'
-import { isPdfBytes } from '@/lib/dispute-letters/letter-zip'
+import { isPdfBytes, letterPdfDownloadName } from '@/lib/dispute-letters/letter-zip'
+import { getSupabase } from '@/lib/supabase'
 import { requireDisputeSessionAccess } from '@/lib/dispute-letters/session-auth'
 import { recordLetterPackageDownload } from '@/lib/dispute-letters/dispute-lifecycle-db'
 
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="letter_${letterId}.pdf"`,
+        'Content-Disposition': contentDisposition(await downloadName(id, letterId)),
       },
     })
   } catch (err) {
@@ -47,3 +48,20 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: 'PDF is not ready yet' }, { status: 409 })
   }
 }
+
+async function downloadName(sessionId: string, letterId: string): Promise<string> {
+  const { data } = await getSupabase()
+    .from('dispute_letters')
+    .select('title')
+    .eq('id', letterId)
+    .eq('session_id', sessionId)
+    .maybeSingle()
+  return letterPdfDownloadName((data?.title as string | null) || '')
+}
+
+/** ASCII fallback plus the UTF-8 name, so accented client names survive. */
+function contentDisposition(name: string): string {
+  const ascii = name.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, '')
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`
+}
+

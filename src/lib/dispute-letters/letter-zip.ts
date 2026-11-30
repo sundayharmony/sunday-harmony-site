@@ -131,3 +131,16 @@ export function zipFiles(files: { name: string; data: Uint8Array }[]): Buffer {
   ])
   return Buffer.concat([...locals, centralDir, eocd])
 }
+
+/**
+ * Download name for one letter: client, date, bureau ("Jane Doe - 11-29-2026 - Experian.pdf"),
+ * from a title like "Jane Doe - Experian - 11-29-2026 RD 1 letter".
+ */
+export function letterPdfDownloadName(title: string | null | undefined): string {
+  const clean = (value: string) => value.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const raw = clean(title || '')
+  const match = raw.match(/^(.+?) - (.+?) - (\d{1,2}-\d{1,2}-\d{4})\b/)
+  if (match) return `${match[1]} - ${match[3]} - ${match[2]}.pdf`
+  return `${raw.replace(/\s+letter$/i, '') || 'Dispute letter'}.pdf`
+}
+

@@ -161,6 +161,9 @@ def _is_section_heading(line: str) -> bool:
         return False
     if stripped in SECTION_HEADINGS:
         return True
+    # A bureau recipient can be one word ("Experian"); style it like "TransUnion LLC".
+    if re.fullmatch(r"(Experian|Equifax|TransUnion)(\s+[A-Z][A-Za-z.,]*)*", stripped):
+        return True
     if stripped.lower().startswith("re:"):
         return False
     if any(c.isdigit() for c in stripped):

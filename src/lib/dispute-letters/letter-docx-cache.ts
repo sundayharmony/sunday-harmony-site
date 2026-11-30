@@ -35,7 +35,7 @@ export type ZipBuildClaimRow = {
 export function buildStoredLetterDocxPath(sessionId: string, letterId: string, enclosureSig = ''): string {
   const safeLetter = (letterId || '').replace(/[^a-zA-Z0-9-]/g, '')
   const sig = /^[a-f0-9]{8}$/.test(enclosureSig) ? `.${enclosureSig}` : ''
-  return `sessions/${sessionId}/letters/${safeLetter}.v6${sig}.pdf`
+  return `sessions/${sessionId}/letters/${safeLetter}.v7${sig}.pdf`
 }
 
 /**
@@ -50,11 +50,11 @@ export function isStoredLetterDocxPath(
   if (!storagePath || !SESSION_ID.test(sessionId)) return false
   if (!hasSafeStoragePathSegments(storagePath)) return false
   if (!storagePath.startsWith(`sessions/${sessionId}/letters/`)) return false
-  if (!/\.v6(\.[a-f0-9]{8})?\.pdf$/i.test(storagePath)) return false
+  if (!/\.v7(\.[a-f0-9]{8})?\.pdf$/i.test(storagePath)) return false
   if (storagePath.split('/').length !== 4) return false
   if (enclosureSig === undefined) return true
   const sig = /^[a-f0-9]{8}$/.test(enclosureSig) ? `.${enclosureSig}` : ''
-  return storagePath.toLowerCase().endsWith(`.v6${sig}.pdf`)
+  return storagePath.toLowerCase().endsWith(`.v7${sig}.pdf`)
 }
 
 export function isZipBuildInFlight(

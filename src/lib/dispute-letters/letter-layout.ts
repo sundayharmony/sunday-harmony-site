@@ -58,13 +58,22 @@ export function stripHeaderIdentityLines(lines: string[]): string[] {
 /** Same rule for a prebuilt preview layout (e.g. one returned by the letters API). */
 export function stripHeaderIdentityBlocks(layout: LetterPreviewLayout): LetterPreviewLayout {
   const text = (block: LetterPreviewBlock) => (block.kind === 'spacer' ? '' : block.text)
-  const heading = layout.blocks.findIndex((block) => IDENTITY_HEADING_RE.test(text(block)))
-  if (heading <= 0) return layout
+  // Older saved layouts styled a one-word bureau recipient ("Experian") as an address line.
+  const blocks = layout.blocks.map((block) =>
+    block.kind === 'line' && block.variant !== 'heading' && BUREAU_RECIPIENT_RE.test(block.text.trim())
+      ? { ...block, variant: 'heading' as const }
+      : block
+  )
+  const heading = blocks.findIndex((block) => IDENTITY_HEADING_RE.test(text(block)))
+  if (heading <= 0) return blocks === layout.blocks ? layout : { ...layout, blocks }
   return {
     ...layout,
-    blocks: [...layout.blocks.slice(0, heading).filter((block) => !HEADER_IDENTITY_RE.test(text(block))), ...layout.blocks.slice(heading)],
+    blocks: [...blocks.slice(0, heading).filter((block) => !HEADER_IDENTITY_RE.test(text(block))), ...blocks.slice(heading)],
   }
 }
+
+/** A bureau recipient line, which can be one word ("Experian"). */
+const BUREAU_RECIPIENT_RE = /^(Experian|Equifax|TransUnion)(\s+[A-Z][A-Za-z.,]*)*$/
 
 export function normalizeLetterSource(text: string): string {
   let next = text.trim()
@@ -95,6 +104,8 @@ function isSectionHeading(line: string): boolean {
   if (!stripped || stripped.endsWith(':') || stripped.includes('**')) return false
   if (isFieldLabelLine(stripped)) return false
   if (SECTION_HEADINGS.has(stripped)) return true
+  // A bureau recipient can be one word ("Experian"); style it like "TransUnion LLC".
+  if (BUREAU_RECIPIENT_RE.test(stripped)) return true
   if (stripped.toLowerCase().startsWith('re:')) return false
   if (/\d/.test(stripped)) return false
   if (stripped === stripped.toUpperCase()) return false
