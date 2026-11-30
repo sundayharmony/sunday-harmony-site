@@ -136,6 +136,36 @@ def _collapse_duplicate_sentences(text: str) -> str:
     return " ".join(kept).strip()
 
 
+# Older saved reasons used phrasing that asserts facts the client never stated, or internal
+# analyst notes with bureau codes. Rewrite them before they reach a mailed letter.
+_VOICE_FIXES: list[tuple[re.Pattern[str], str]] = [
+    (
+        re.compile(r"Late/delinquent reporting appears on [A-Z, ]+ without a documented cross-bureau conflict\.\s*", re.I),
+        "",
+    ),
+    (
+        re.compile(r"Payment history differs across reporting bureaus:[^.]*(?:\.|$)\s*", re.I),
+        "The credit bureaus that report this account show different payment history for it. ",
+    ),
+    (
+        re.compile(r"Same payment-history defect \([^)]*\) on all reporting bureaus \([^)]*\)\.\s*", re.I),
+        "",
+    ),
+    (
+        re.compile(r"\bI dispute this (?:tradeline|item|information|account) as inaccurate and unverifiable(?: as reported)?", re.I),
+        "I dispute the accuracy and completeness of this account as reported",
+    ),
+    (re.compile(r"\s+and §\s*623 \(15 U\.S\.C\. §1681s-2\)"), ""),
+    (re.compile(r"\s*Obtain verification from the furnisher pursuant to FCRA §623 \(15 U\.S\.C\. §1681s-2\)\.", re.I), ""),
+]
+
+
+def consumer_voice(text: str) -> str:
+    for pattern, replacement in _VOICE_FIXES:
+        text = pattern.sub(replacement, text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
 def compose_basis_of_dispute(
     *,
     recipient: str,
@@ -144,13 +174,13 @@ def compose_basis_of_dispute(
     reason: str,
 ) -> str:
     """One concise Basis of Dispute paragraph — no stacked openers or duplicate FCRA asks."""
-    body = _CLEAN_PROFILE_ASK_RE.sub(" ", reason or "")
+    body = consumer_voice(_CLEAN_PROFILE_ASK_RE.sub(" ", reason or ""))
     body = _normalize_basis_whitespace(body)
     body = _collapse_duplicate_sentences(body)
 
     if not body:
         body = (
-            f"I dispute this tradeline as inaccurate and unverifiable under {statute} "
+            f"I dispute the accuracy and completeness of this account as reported under {statute} "
             f"and request that {recipient} delete or correct any information that cannot be verified."
         )
 
@@ -163,10 +193,10 @@ def compose_basis_of_dispute(
     pieces: list[str] = []
     if not has_dispute and not has_611:
         pieces.append(
-            f"Pursuant to {statute}, I dispute this tradeline as inaccurate and unverifiable."
+            f"Pursuant to {statute}, I dispute the accuracy and completeness of this account as reported."
         )
     elif not has_dispute and has_611:
-        pieces.append("I dispute this tradeline as inaccurate and unverifiable.")
+        pieces.append("I dispute the accuracy and completeness of this account as reported.")
 
     pieces.append(body.rstrip(". ") + ".")
 
@@ -184,10 +214,9 @@ def compose_basis_of_dispute(
                 f"I request that {recipient} delete or correct any information that cannot be verified."
             )
 
-    if not has_623:
-        pieces.append(
-            "Obtain verification from the furnisher pursuant to FCRA §623 (15 U.S.C. §1681s-2)."
-        )
+    # No "obtain verification from the furnisher (§623)" line: §623 duties belong to the
+    # furnisher; the bureau's duty to pass the dispute on is in the §611 paragraph.
+    del has_623
 
     return _collapse_duplicate_sentences(" ".join(pieces))
 
@@ -225,7 +254,7 @@ def build_letter_prompt(
     }
     if plan.letter_type == "method_of_verification":
         opening_ask = (
-            ", disclosure of the method of verification used under FCRA §611(a)(6)-(7), "
+            ", a description of the reinvestigation procedure under FCRA §611(a)(6)(B)(iii) and §611(a)(7), "
             "the name and contact information of any person contacted to verify the information, "
             "and deletion of any item that cannot be verified"
         )
@@ -309,7 +338,7 @@ FORMAT: match a polished mailed business letter (like a finished Experian disput
 4) Do NOT put Date of Birth or Social Security Number in this opening block; they go only under Consumer Identification.
 5) Blank line, then recipient name, then recipient address lines.
 6) Blank line, then exactly one RE line starting with "Re: " (not "RE:"). Example:
-   Re: Formal Dispute of Inaccurate and Unverifiable Credit Report Information, {plan.statute}
+   Re: Formal Dispute of Credit Report Information, {plan.statute}
 7) Blank line, then salutation: "Dear Sir or Madam:"
 8) One or two short opening paragraphs stating this is a formal dispute under {plan.statute}, requesting a reasonable reinvestigation{opening_ask}.
 
@@ -482,10 +511,9 @@ def _template_fallback(plan: LetterPlan, consumer: ConsumerInfo) -> str:
             f"● Provide written notice of the results of the reinvestigation and, if changes are made, "
             f"an updated copy of my consumer report within five business days after the "
             f"reinvestigation is completed.\n\n"
-            f"I further request that {recipient} require each furnisher to conduct a reasonable "
-            f"investigation under FCRA §623(b) (15 U.S.C. §1681s-2) and remind each furnisher of its "
-            f"obligation under FCRA §623(a)(1) not to furnish information that is known or reasonably "
-            f"believed to be inaccurate."
+            f"When you notify each furnisher under FCRA §611(a)(2), please include all relevant "
+            f"information I have provided, so the furnisher can complete its investigation under "
+            f"FCRA §623(b) (15 U.S.C. §1681s-2(b))."
         )
         outcome = (
             f"For each disputed tradeline identified above, especially collections, charge-offs, "
@@ -504,24 +532,24 @@ def _template_fallback(plan: LetterPlan, consumer: ConsumerInfo) -> str:
             f"under {plan.statute}."
         )
         statutory = (
-            f"Pursuant to {plan.statute} and FCRA §623 (15 U.S.C. §1681s-2), you are required to:\n"
+            f"Under FCRA §623(a)(8) (15 U.S.C. §1681s-2(a)(8)) and Regulation V (12 CFR §1022.43), "
+            f"a furnisher that receives a direct dispute must:\n"
             f"● Conduct a reasonable investigation of the disputed information.\n"
-            f"● Review all relevant information I have submitted.\n"
-            f"● Report the results of your investigation to the consumer reporting agencies to which "
-            f"you furnish information.\n"
-            f"● Promptly correct or delete any information that is inaccurate, incomplete, or cannot "
-            f"be verified, and cease furnishing such information."
+            f"● Review all relevant information I have provided.\n"
+            f"● Complete the investigation and report the results to me within the time the law "
+            f"allows.\n"
+            f"● If the information is inaccurate, promptly notify each consumer reporting agency to "
+            f"which you furnished it and provide the correction."
         )
         outcome = (
-            f"For each disputed tradeline identified above, especially closed, paid, collection, "
-            f"or other accounts still reporting negative or unverifiable information, I request "
-            f"that you delete the account if it cannot be verified as accurate and complete under "
-            f"FCRA §623, or alternatively correct all inaccurate fields and update each consumer "
-            f"reporting agency accordingly.\n\n"
+            f"For each disputed account identified above, I request that you correct or delete any "
+            f"information found to be inaccurate or incomplete and update each consumer reporting "
+            f"agency accordingly. While this dispute is open, please report the account as disputed "
+            f"by the consumer, as FCRA §623(a)(3) requires.\n\n"
             f"Please mail written confirmation of your investigation results to the address listed above."
         )
 
-    subject = "Formal Dispute of Inaccurate and Unverifiable Credit Report Information"
+    subject = "Formal Dispute of Credit Report Information"
     follow_up = _follow_up_text(plan.letter_type, recipient, plan.statute)
     if follow_up:
         subject, opening, statutory, outcome = follow_up

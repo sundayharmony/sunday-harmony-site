@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase'
+import { cleanCreditorName } from '@/lib/dispute-letters/creditor-name-cleanup'
 import { currentLetters } from '@/lib/dispute-letters/current-letters'
 import {
   appendStatusEvent,
@@ -185,7 +186,10 @@ export async function listItemsForCase(caseId: string): Promise<DisputeItemRow[]
     if (!isMissingRelation(error)) console.error('listItemsForCase error:', error)
     return []
   }
-  return (data || []) as DisputeItemRow[]
+  return ((data || []) as DisputeItemRow[]).map((item) => ({
+    ...item,
+    creditor_name: cleanCreditorName(item.creditor_name || ''),
+  }))
 }
 
 async function findCaseByApplicationUuid(applicationUuid: string): Promise<DisputeCaseRow | null> {

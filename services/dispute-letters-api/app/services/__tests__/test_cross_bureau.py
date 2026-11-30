@@ -45,7 +45,8 @@ def test_absent_reporting_is_not_inconsistency():
 def test_enrich_sets_flags_and_reasons():
     tl = enrich_tradeline(_tl(FIXTURES["A_inconsistent_late"]))
     assert FLAG_INCONSISTENT in tl.legal_flags
-    assert "inconsistent" in (tl.suggested_dispute_reason or "").lower()
+    assert "different payment history" in (tl.suggested_dispute_reason or "").lower()
+    assert "EQF=" not in (tl.suggested_dispute_reason or "")
     assert tl.mismatch_summary
 
 
@@ -137,7 +138,7 @@ def test_round1_plans_all_three_bureaus_max_seven_paginates():
         if plan.letter_type.startswith("bureau_"):
             assert 1 <= len(plan.items) <= 7
             for item in plan.items:
-                assert "inconsistent" in item.dispute_reason.lower()
+                assert "different payment history" in item.dispute_reason.lower()
 
 
 def test_generation_uses_mismatch_reason_text():
@@ -154,7 +155,7 @@ def test_generation_uses_mismatch_reason_text():
     )
     bureau_items = [it for p in resp.plans if p.letter_type.startswith("bureau_") for it in p.items]
     assert bureau_items
-    assert all("inconsistent" in it.dispute_reason.lower() for it in bureau_items)
+    assert all("different payment history" in it.dispute_reason.lower() for it in bureau_items)
     assert all("absence of the account" in it.dispute_reason.lower() for it in bureau_items)
 
 

@@ -604,6 +604,8 @@ function LetterPackageCard({
   )
 }
 
+const QUEUE_PAGE = 9
+
 function ItemStatusQueue({
   title,
   empty,
@@ -617,6 +619,9 @@ function ItemStatusQueue({
   busy?: boolean
   onOutcome?: (itemId: string, status: DisputeItemStatus) => void
 }) {
+  // Long queues push the CFPB tools far down; show a page at a time.
+  const [shown, setShown] = useState(QUEUE_PAGE)
+
   if (!items.length) {
     return (
       <div className="rounded-lg border border-dashed border-brand-border bg-neutral-50 p-3">
@@ -626,61 +631,88 @@ function ItemStatusQueue({
     )
   }
 
+  const visible = items.slice(0, shown)
+  const remaining = items.length - visible.length
+
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold uppercase tracking-wide text-brand-dim">
         {title} ({items.length})
       </p>
-      <ul className="divide-y divide-brand-border rounded-lg border border-brand-border">
-        {items.map((item) => {
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map((item) => {
           const history = formatStatusHistory(item.status_history)
+          const canSetOutcome =
+            onOutcome && (item.sent_at || BUREAU_OUTCOME_STATUSES.includes(item.current_status))
           return (
-            <li key={item.id} className="px-3 py-2 text-xs space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-brand-text">{item.creditor_name}</span>
-                <span className="text-brand-dim">
-                  {BUREAU_LABELS[item.bureau]}
-                  {item.account_last4 ? ` ···${item.account_last4}` : ''}
-                </span>
-                <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-medium text-brand-dim">
-                  {itemStatusLabel(item.current_status, item.sent_at)}
-                </span>
+            <li
+              key={item.id}
+              className="flex flex-col gap-1.5 rounded-lg border border-brand-border bg-white p-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-semibold text-brand-text break-words">{item.creditor_name}</span>
                 {item.last_round_number ? (
-                  <span className="text-brand-muted">R{item.last_round_number}</span>
-                ) : null}
-                {item.sent_at ? (
-                  <span className="text-brand-muted">
-                    Sent {new Date(item.sent_at).toLocaleDateString()}
-                  </span>
-                ) : null}
-                {onOutcome &&
-                (item.sent_at ||
-                  BUREAU_OUTCOME_STATUSES.includes(item.current_status)) ? (
-                  <select
-                    disabled={busy}
-                    className="ml-auto rounded border border-brand-border bg-white px-2 py-1"
-                    value={
-                      BUREAU_OUTCOME_STATUSES.includes(item.current_status)
-                        ? item.current_status
-                        : 'verified'
-                    }
-                    onChange={(e) => onOutcome(item.id, e.target.value as DisputeItemStatus)}
-                  >
-                    {BUREAU_OUTCOME_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {itemStatusLabel(status)}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="shrink-0 text-brand-muted">R{item.last_round_number}</span>
                 ) : null}
               </div>
+              <p className="text-brand-dim">
+                {BUREAU_LABELS[item.bureau]}
+                {item.account_last4 ? ` ···${item.account_last4}` : ''}
+                {item.sent_at ? ` · Sent ${new Date(item.sent_at).toLocaleDateString()}` : ''}
+              </p>
+              <span className="self-start rounded bg-neutral-100 px-1.5 py-0.5 font-medium text-brand-dim">
+                {itemStatusLabel(item.current_status, item.sent_at)}
+              </span>
               {history.length > 0 && (
-                <p className="text-[11px] text-brand-muted">{history.join(' → ')}</p>
+                <p className="line-clamp-2 text-[11px] text-brand-muted" title={history.join(' → ')}>
+                  {history.join(' → ')}
+                </p>
               )}
+              {canSetOutcome ? (
+                <select
+                  disabled={busy}
+                  aria-label={`Result for ${item.creditor_name}`}
+                  className="mt-auto min-h-9 w-full rounded border border-brand-border bg-white px-2 py-1"
+                  value={
+                    BUREAU_OUTCOME_STATUSES.includes(item.current_status)
+                      ? item.current_status
+                      : 'verified'
+                  }
+                  onChange={(e) => onOutcome!(item.id, e.target.value as DisputeItemStatus)}
+                >
+                  {BUREAU_OUTCOME_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {itemStatusLabel(status)}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
             </li>
           )
         })}
       </ul>
+      {(remaining > 0 || shown > QUEUE_PAGE) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {remaining > 0 && (
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + QUEUE_PAGE)}
+              className="min-h-11 rounded-full border border-brand-border bg-white px-4 text-xs font-semibold text-brand-text hover:border-brand-gold"
+            >
+              Show {Math.min(QUEUE_PAGE, remaining)} more ({remaining} left)
+            </button>
+          )}
+          {shown > QUEUE_PAGE && (
+            <button
+              type="button"
+              onClick={() => setShown(QUEUE_PAGE)}
+              className="min-h-11 rounded-full px-4 text-xs font-semibold text-brand-dim hover:text-brand-text"
+            >
+              Show less
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

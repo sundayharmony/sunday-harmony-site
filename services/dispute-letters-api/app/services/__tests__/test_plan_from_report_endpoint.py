@@ -56,7 +56,7 @@ def test_plan_from_report_enrich_then_round1_inconsistency():
         for item in p.items
     ]
     assert reasons
-    assert all("inconsistent" in r for r in reasons)
+    assert all("different payment history" in r for r in reasons)
 
 
 def test_plan_from_report_route_remains_secret_gated():

@@ -28,7 +28,7 @@ LETTER_META: dict[str, tuple[str, str]] = {
     "bureau_transunion": ("FCRA §611 (15 U.S.C. §1681i)", "TransUnion"),
     "furnisher": ("FCRA §623 (15 U.S.C. §1681s-2)", "Furnisher"),
     "method_of_verification": (
-        "FCRA §611(a)(6)–(7) (15 U.S.C. §1681i)",
+        "FCRA §611(a)(6)(B)(iii) and (a)(7) (15 U.S.C. §1681i)",
         "Method of Verification",
     ),
     "warning_intent": ("FCRA §611 / §616–§617 (15 U.S.C. §1681i / §1681n–§1681o)", "Warning"),

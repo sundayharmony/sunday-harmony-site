@@ -72,7 +72,8 @@ describe('cross-bureau classification', () => {
   it('builds inconsistency dispute reason', () => {
     const enriched = applyCrossBureauEnrichment(tl(FIXTURES.A_inconsistent_late))
     const reason = resolvedDisputeReason({ ...enriched, dispute_reason: '', suggested_dispute_reason: '' })
-    assert.match(reason, /inconsistent/i)
+    assert.match(reason, /different payment history/i)
+    assert.doesNotMatch(reason, /EQF=|EXP=|TUC=/)
     assert.match(reason, /§611/)
   })
 

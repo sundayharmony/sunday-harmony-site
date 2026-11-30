@@ -37,7 +37,7 @@ export function defaultRemovalDisputeReason(t: Tradeline): string {
       `This collection tradeline is reported as ${status || 'a collection'}. I dispute the accuracy and ` +
       'completeness of this collection reporting and request that it be deleted if the ' +
       'furnisher cannot verify every reported field as accurate and complete under ' +
-      'FCRA §611 (15 U.S.C. §1681i) and §623 (15 U.S.C. §1681s-2).'
+      'FCRA §611 (15 U.S.C. §1681i).'
     )
   }
   if (isClosedTradeline(t)) {
@@ -53,14 +53,14 @@ export function defaultRemovalDisputeReason(t: Tradeline): string {
     return (
       `This account is reported as ${status || 'closed'}. I dispute the accuracy and completeness of ` +
       `the remaining negative information on this closed account${focus}. Under FCRA §611 ` +
-      '(15 U.S.C. §1681i) and §623 (15 U.S.C. §1681s-2), please verify every reported field ' +
+      '(15 U.S.C. §1681i), please verify every reported field ' +
       'with the furnisher. If the status, balance, past-due amount, payment history, or any ' +
       'other field cannot be verified as accurate and complete, delete the tradeline in full.'
     )
   }
   return (
-    'I dispute this tradeline as inaccurate and unverifiable and request deletion or ' +
-    'correction of any information that cannot be verified under FCRA §611 (15 U.S.C. §1681i).'
+    'I dispute the accuracy and completeness of this account as reported and request deletion ' +
+    'or correction of any information that cannot be verified under FCRA §611 (15 U.S.C. §1681i).'
   )
 }
 
@@ -68,8 +68,8 @@ export function defaultDisputeReason(t: Tradeline): string {
   if (isInquiryTradeline(t)) return defaultInquiryDisputeReason(t.creditor || '')
   if (isCleanProfileRemovalTarget(t)) return defaultRemovalDisputeReason(t)
   return (
-    'I dispute this item as inaccurate and unverifiable and request deletion or correction ' +
-    'of any information that cannot be verified under FCRA §611 (15 U.S.C. §1681i).'
+    'I dispute the accuracy and completeness of this account as reported and request deletion ' +
+    'or correction of any information that cannot be verified under FCRA §611 (15 U.S.C. §1681i).'
   )
 }
 

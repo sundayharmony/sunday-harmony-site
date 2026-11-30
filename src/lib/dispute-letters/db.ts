@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase'
+import { cleanCreditorNames } from '@/lib/dispute-letters/creditor-name-cleanup'
 import type {
   CreditIntelligenceReport,
   DisputeSessionListItem,
@@ -18,7 +19,7 @@ export async function listDisputeSessions(adminUserId: string): Promise<DisputeS
     console.error('listDisputeSessions error:', error)
     return []
   }
-  return (data || []) as DisputeSessionListItem[]
+  return ((data || []) as DisputeSessionListItem[]).map(cleanSessionRow)
 }
 
 export async function listDisputeSessionsForApplication(
@@ -35,7 +36,7 @@ export async function listDisputeSessionsForApplication(
     console.error('listDisputeSessionsForApplication error:', error)
     return []
   }
-  return (data || []) as DisputeSessionListItem[]
+  return ((data || []) as DisputeSessionListItem[]).map(cleanSessionRow)
 }
 
 export async function getDisputeSession(
@@ -53,7 +54,7 @@ export async function getDisputeSession(
     console.error('getDisputeSession error:', error)
     return null
   }
-  return (data as DisputeSessionListItem) || null
+  return data ? cleanSessionRow(data as DisputeSessionListItem) : null
 }
 
 export async function getDisputeSessionById(
@@ -69,7 +70,7 @@ export async function getDisputeSessionById(
     console.error('getDisputeSessionById error:', error)
     return null
   }
-  return (data as DisputeSessionListItem) || null
+  return data ? cleanSessionRow(data as DisputeSessionListItem) : null
 }
 
 export async function createDisputeSession(params: {
@@ -217,3 +218,13 @@ export async function deleteDisputeSession(
   }
   return { ok: true }
 }
+
+/** Account names in older saved analyses can carry the balance; see creditor-name-cleanup. */
+function cleanSessionRow(row: DisputeSessionListItem): DisputeSessionListItem {
+  const record = row as DisputeSessionListItem & { report_json?: unknown; intelligence_json?: unknown }
+  const report = cleanCreditorNames(record.report_json)
+  const intelligence = cleanCreditorNames(record.intelligence_json)
+  if (report === record.report_json && intelligence === record.intelligence_json) return row
+  return { ...record, report_json: report, intelligence_json: intelligence } as DisputeSessionListItem
+}
+

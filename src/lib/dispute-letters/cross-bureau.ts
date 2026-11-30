@@ -112,10 +112,10 @@ export function mismatchSortKey(tl: Tradeline): [number, string, string] {
 }
 
 export function inconsistentDisputeReason(tl: Tradeline): string {
-  const summary = (tl.mismatch_summary || '').trim() || fallbackInconsistent(tl)
+  // Consumer voice only: mismatch_summary is an internal note with bureau codes.
   return (
-    `${summary} This is an inaccurate and inconsistent reporting of my payment history across ` +
-    'credit bureaus that report this account. Under FCRA §611 (15 U.S.C. §1681i), please ' +
+    'The credit bureaus that report this account show different payment history for it, so ' +
+    'it cannot all be accurate. Under FCRA §611 (15 U.S.C. §1681i), please ' +
     'reinvestigate and update or delete any payment-history information that cannot be verified ' +
     'as accurate and complete. Absence of the account on another bureau is not my claim — only ' +
     'conflicting information among bureaus that already report this account.'
@@ -123,9 +123,8 @@ export function inconsistentDisputeReason(tl: Tradeline): string {
 }
 
 export function consistentInaccuracyDisputeReason(tl: Tradeline): string {
-  const summary = (tl.mismatch_summary || '').trim() || fallbackConsistent(tl)
   return (
-    `${summary} I dispute this information as inaccurate and unverifiable as reported. ` +
+    'I dispute the accuracy and completeness of the payment history reported for this account. ' +
     'Under FCRA §611 (15 U.S.C. §1681i), please reinvestigate and delete or correct any ' +
     'information that cannot be verified.'
   )

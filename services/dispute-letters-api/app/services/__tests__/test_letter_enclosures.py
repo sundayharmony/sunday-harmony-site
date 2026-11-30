@@ -50,7 +50,7 @@ def test_compose_basis_does_not_stack_duplicate_dispute_openers():
         status="Charge Off; Closed",
         reason=reason,
     )
-    assert basis.lower().count("i dispute this tradeline as inaccurate and unverifiable") == 1
+    assert basis.lower().count("i dispute the accuracy and completeness of this account") == 1
     assert "clean credit profile" not in basis.lower()
     assert basis.lower().count("obtain verification from the furnisher") <= 1
     assert "U.S.C." in basis
@@ -62,7 +62,7 @@ def test_compose_basis_does_not_stack_duplicate_dispute_openers():
     plan.items[0].dispute_reason = reason
     plan.items[0].status = "Charge Off; Closed"
     text = _template_fallback(plan, ConsumerInfo(name="Jane Consumer", addresses=["123 Main St"]))
-    assert text.lower().count("i dispute this tradeline as inaccurate and unverifiable") == 1
+    assert text.lower().count("i dispute the accuracy and completeness of this account") == 1
     assert "does not support a clean credit profile" not in text.lower()
 
 
@@ -178,3 +178,20 @@ def test_one_line_address_prints_as_two_mailing_lines():
         ConsumerInfo(name="Jane Consumer", addresses=["1 Elm Rd, Apt 2B, Springfield, IL 62701"], dob="", ssn=""),
     )
     assert "JANE CONSUMER\n1 Elm Rd, Apt 2B\nSpringfield, IL 62701\n" in text
+
+
+def test_old_saved_reasons_are_rewritten_in_the_consumer_voice():
+    from app.services.letter_generator import compose_basis_of_dispute
+
+    old = (
+        "Late/delinquent reporting appears on EQF, EXP without a documented cross-bureau conflict. "
+        "I dispute this information as inaccurate and unverifiable as reported. Under FCRA §611 "
+        "(15 U.S.C. §1681i) and §623 (15 U.S.C. §1681s-2), please reinvestigate."
+    )
+    basis = compose_basis_of_dispute(
+        recipient="Experian", statute="FCRA §611 (15 U.S.C. §1681i)", status="Late 30 Days", reason=old
+    )
+    assert "cross-bureau" not in basis and "EQF" not in basis
+    assert "inaccurate and unverifiable" not in basis
+    assert "§623" not in basis and "Obtain verification" not in basis
+    assert basis.startswith("I dispute the accuracy and completeness of this account as reported")
