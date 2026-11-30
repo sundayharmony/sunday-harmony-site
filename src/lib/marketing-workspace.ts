@@ -532,6 +532,15 @@ export function workspacePulse(
 
 // ---------- Insights ----------
 
+/** ICP 0–100 bands, as the scorer stores them. */
+const ICP_BAND_ROWS: Record<string, { key: string; label: string }> = {
+  call: { key: 'call', label: '70+ · Call, then email' },
+  email: { key: 'email', label: '50–69 · Email only' },
+  no_contact: { key: 'no_contact', label: 'Under 50 · Do not contact' },
+  disqualified: { key: 'disqualified', label: 'Disqualified' },
+}
+const ICP_BAND_ORDER = ['call', 'email', 'no_contact', 'disqualified', 'none']
+
 export type FunnelStep = { key: string; label: string; count: number; rate: string }
 export type SegmentRow = { key: string; label: string; total: number; reached: number; offers: number; won: number; value: number }
 export type ActivityDay = { day: string; calls: number; conversations: number; notes: number }
@@ -646,12 +655,8 @@ export function workspaceInsights(
       const key = industryKey(p.industry) || 'unknown'
       return { key, label: firstLabel.get(key) || 'Not set' }
     }, conversations, touched, 10),
-    scoreBands: segment(prospects, (p) => {
-      if (p.score == null) return { key: 'none', label: 'Not scored' }
-      if (p.score >= 8) return { key: 'high', label: 'High (8–10)' }
-      if (p.score >= 5) return { key: 'medium', label: 'Medium (5–7)' }
-      return { key: 'low', label: 'Low (0–4)' }
-    }, conversations, touched, 4),
+    scoreBands: segment(prospects, (p) => ICP_BAND_ROWS[p.icpBand || ''] || { key: 'none', label: 'Not ICP-scored' }, conversations, touched, 5)
+      .sort((a, b) => ICP_BAND_ORDER.indexOf(a.key) - ICP_BAND_ORDER.indexOf(b.key)),
   }
 }
 

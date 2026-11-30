@@ -8,6 +8,7 @@ import MeetingJoinList from '@/components/admin/MeetingJoinList'
 import OutreachConsole from '@/components/admin/OutreachConsole'
 import LeadDrawer, { type DrawerStep } from '@/components/admin/marketing/LeadDrawer'
 import type { JoinableMeeting } from '@/lib/joinable-meetings'
+import type { AuditSenderStatus } from '@/lib/outreach/audit-schedule'
 import { isPipelineStage, STAGE_LABELS, type MarketingKpiView, type PipelineStage } from '@/lib/marketing-pipeline'
 import type {
   ClientAccount,
@@ -35,6 +36,7 @@ type WorkspacePayload = {
   meetings: JoinableMeeting[]
   workspaceConnected: boolean
   staleFollowUps: number
+  auditSender?: AuditSenderStatus | null
   error?: string
 }
 
@@ -376,6 +378,7 @@ function TodayView({
       </div>
 
       <aside className="min-w-0 space-y-5">
+        {data.auditSender && <AuditEmailsCard status={data.auditSender} />}
         {showMeetings && (
           <section className={`${card} p-4 sm:p-5`}>
             <p className={kicker}>Meetings</p>
@@ -417,12 +420,75 @@ function TodayView({
         <section className={`${card} p-4 sm:p-5`}>
           <p className={kicker}>How the queue works</p>
           <p className="mt-2 text-sm leading-6 text-brand-muted">
-            Replies first, then callbacks you set, then offers and quiet emails, then fresh leads ranked by score and value.
+            Replies first, then callbacks you set, then offers and quiet emails, then the call list: ICP 70+ leads, plus 50–69 leads with no email, highest score first. Under 50 never makes the list.
             Logging a call removes the lead from today and books its next follow-up. Reminders older than 3 days drop off so the list stays real.
           </p>
         </section>
       </aside>
     </div>
+  )
+}
+
+const SENDER_STATE: Record<AuditSenderStatus['state'], { label: string; dot: string }> = {
+  sending: { label: 'Sending today', dot: 'bg-brand-green' },
+  waiting: { label: 'Waiting for a send day', dot: 'bg-accent' },
+  paused: { label: 'Paused for bounces', dot: 'bg-brand-red' },
+  stopped: { label: 'Stopped', dot: 'bg-brand-red' },
+}
+
+function shortDate(day: string | null): string {
+  if (!day) return 'the last send day'
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
+/** The automatic free-audit email sequence: what went out and what the closer should expect next. */
+function AuditEmailsCard({ status }: { status: AuditSenderStatus }) {
+  const state = SENDER_STATE[status.state]
+  const capPercent = Math.min(100, Math.round((status.sentToday / Math.max(1, status.cap)) * 100))
+  const detail = status.state === 'paused'
+    ? `${status.lastDayBounced} of ${status.lastDaySent} bounced on ${shortDate(status.lastSendDay)}. MC has to clear it before the next batch.`
+    : status.state === 'stopped'
+      ? 'The outreach kill switch is on. No audit emails go out until MC turns it off.'
+      : status.sendDayToday
+        ? 'Follow-ups go first, then new audits to the best ICP scores.'
+        : `Sends Tue–Thu only. Next batch ${status.nextSendDay}.`
+  const steps = [
+    { label: 'Audit sent', value: status.steps[0] },
+    { label: 'Day 3 nudge', value: status.steps[1] },
+    { label: 'Day 7 last note', value: status.steps[2] },
+  ]
+  return (
+    <section className={`${card} p-4 sm:p-5`} aria-labelledby="audit-emails-title">
+      <p className={kicker}>Automatic outreach</p>
+      <h2 id="audit-emails-title" className="mt-1 font-serif text-xl text-brand-text">Free-audit emails</h2>
+      <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-text">
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${state.dot}`} aria-hidden />
+        {state.label}
+      </p>
+      <p className="mt-1 text-sm leading-6 text-brand-muted">{detail}</p>
+      {status.sendDayToday && status.state === 'sending' && (
+        <div className="mt-3">
+          <div className="flex items-baseline justify-between text-xs text-brand-muted">
+            <span>Sent today</span>
+            <span className="tabular-nums"><span className="font-semibold text-brand-text">{status.sentToday}</span> / {status.cap} cap</span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-brand-bg-soft" role="progressbar" aria-label="Audit emails sent today" aria-valuemin={0} aria-valuemax={status.cap} aria-valuenow={status.sentToday}>
+            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${capPercent}%` }} />
+          </div>
+        </div>
+      )}
+      <ol className="mt-4 grid grid-cols-3 gap-2 text-center">
+        {steps.map((step) => (
+          <li key={step.label} className="rounded-xl bg-brand-bg px-2 py-2">
+            <span className="block text-lg font-semibold tabular-nums text-brand-text">{step.value}</span>
+            <span className="block text-[10px] font-semibold uppercase leading-tight tracking-wide text-brand-dim">{step.label}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-xs leading-5 text-brand-muted">
+        {status.leadsEmailed} leads in the sequence · {status.leadsReplied} replied. Replies jump to the top of your queue; a quiet email after 3 days shows up as a call.
+      </p>
+    </section>
   )
 }
 

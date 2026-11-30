@@ -189,6 +189,17 @@ describe('pulse and insights', () => {
     assert.equal(insights.activity.at(-4)?.notes, 1)
     assert.equal(insights.sources.find((s) => s.key === 'referral')?.won, 1)
   })
+
+  it('groups leads by ICP band in a fixed order', () => {
+    const insights = workspaceInsights([
+      lead({ id: 'n' }),
+      lead({ id: 'e1', icpBand: 'email', icpScore: 60 }),
+      lead({ id: 'e2', icpBand: 'email', icpScore: 55 }),
+      lead({ id: 'c', icpBand: 'call', icpScore: 82 }),
+      lead({ id: 'x', icpBand: 'no_contact', icpScore: 30 }),
+    ], [], NOW)
+    assert.deepEqual(insights.scoreBands.map((row) => [row.key, row.total]), [['call', 1], ['email', 2], ['no_contact', 1], ['none', 1]])
+  })
 })
 
 describe('client accounts', () => {

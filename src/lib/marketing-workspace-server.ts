@@ -28,6 +28,8 @@ import {
   type CallOutcome,
   type WorkspaceActivity,
 } from '@/lib/marketing-workspace'
+import { envKillSwitchOn } from '@/lib/outreach/activation'
+import { auditSenderStatus, type AuditSendLog, type AuditSenderStatus } from '@/lib/outreach/audit-schedule'
 import { isMarketingClient } from '@/lib/people'
 import { getSupabase } from '@/lib/supabase'
 
@@ -86,6 +88,23 @@ async function leadActivity(id: string): Promise<WorkspaceActivity[]> {
   return ((data || []) as ActivityRow[]).map(toActivity)
 }
 
+/** The free-audit email sequence's log, for the sales desk. Null when the table cannot be read. */
+async function loadAuditSender(repliedLeadIds: Set<string>, now: Date): Promise<AuditSenderStatus | null> {
+  const db = getSupabase()
+  const [sends, settings] = await Promise.all([
+    db.from('audit_email_sends').select('lead_id, step, status, sent_at').order('sent_at', { ascending: false }).limit(5000),
+    db.from('outreach_settings').select('kill_switch').eq('id', 1).maybeSingle(),
+  ])
+  if (sends.error) {
+    console.error('audit sender status load error:', sends.error.message)
+    return null
+  }
+  const rows: AuditSendLog[] = ((sends.data || []) as Array<{ lead_id: string; step: number; status: string; sent_at: string }>)
+    .map((row) => ({ leadId: row.lead_id, step: row.step, status: row.status, sentAt: row.sent_at }))
+  const stopped = envKillSwitchOn() || !settings.data || Boolean(settings.data.kill_switch)
+  return auditSenderStatus(rows, repliedLeadIds, now, stopped)
+}
+
 /** Everything the marketing workspace shows, scoped to what the role may see. */
 export async function loadMarketingWorkspace(role?: string | null) {
   const viewer = role || 'admin'
@@ -124,8 +143,13 @@ export async function loadMarketingWorkspace(role?: string | null) {
     ? await listJoinableMeetings(prospects, { includeUnmatchedCalendar: true })
     : []
 
+  const auditSender = viewer === 'admin' || viewer === 'sales_closer'
+    ? await loadAuditSender(new Set(prospects.filter((prospect) => prospect.repliedAt).map((prospect) => prospect.id)), now)
+    : null
+
   return {
     role: viewer,
+    auditSender,
     canEdit: roleMayEditPipeline(viewer),
     pulse,
     queue,

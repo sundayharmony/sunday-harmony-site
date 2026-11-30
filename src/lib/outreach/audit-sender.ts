@@ -5,6 +5,7 @@ import { readWorkspaceThread, sendWorkspaceRawMime, workspaceGmailSendReady } fr
 import { legacyLeadStatusForStage, marketingStatusForStage, stageFromStorage, stageToStorage } from '@/lib/marketing-pipeline'
 import { getSupabase } from '@/lib/supabase'
 import { envKillSwitchOn, mailingAddressIsValid } from './activation'
+import { easternDay, isSendDay, shouldPauseForBounces, warmupCap } from './audit-schedule'
 import { AUDIT_SENDER_DISPLAY, AUDIT_SENDER_EMAIL, auditEmailIssues, auditLinkLoads, renderAuditEmail, renderAuditFollowUp, type AuditEmail } from './audit-email'
 import { MARKETING_READ_MAILBOX } from './constants'
 import { normalizeEmail } from './email-address'
@@ -12,32 +13,8 @@ import { toQuotedPrintable } from './mime'
 import { lookupMx, mxBlocksSend } from './mx'
 import { createUnsubscribeToken, hashUnsubscribeToken, oneClickUrlFromPageUrl, unsubscribeUrl } from './unsubscribe'
 
-export const WARMUP_START = 75
-export const WARMUP_GROWTH = 1.25
-export const WARMUP_CEILING = 500
-export const BOUNCE_PAUSE_RATE = 0.03
+export { BOUNCE_PAUSE_RATE, WARMUP_CEILING, WARMUP_GROWTH, WARMUP_START, easternDay, isSendDay, shouldPauseForBounces, warmupCap } from './audit-schedule'
 const FOLLOW_UP_DAYS: Record<2 | 3, number> = { 2: 3, 3: 4 } // step 2: 3 days after step 1; step 3: 4 days after step 2 (day 7)
-const SEND_DAYS = new Set(['Tue', 'Wed', 'Thu'])
-
-/** Day name and date in Eastern time. */
-export function easternDay(at: Date): { weekday: string; date: string } {
-  const weekday = at.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/New_York' })
-  const date = at.toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
-  return { weekday, date }
-}
-
-export function isSendDay(at: Date): boolean {
-  return SEND_DAYS.has(easternDay(at).weekday)
-}
-
-/** Daily cap: 75 on the first send day, +25% per earlier send day, up to the ceiling. */
-export function warmupCap(previousSendDays: number): number {
-  return Math.min(WARMUP_CEILING, Math.round(WARMUP_START * WARMUP_GROWTH ** previousSendDays))
-}
-
-export function shouldPauseForBounces(sent: number, bounced: number): boolean {
-  return sent >= 10 && bounced / sent > BOUNCE_PAUSE_RATE
-}
 
 /** MIME without attachment, optionally threaded as a reply. */
 export function buildAuditMime(input: { to: string; email: AuditEmail; unsubscribeUrl: string; boundary: string }): string {
