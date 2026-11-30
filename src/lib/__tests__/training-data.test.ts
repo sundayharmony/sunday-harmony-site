@@ -25,11 +25,11 @@ describe('closer SOP training data', () => {
   it('ships five modules, an 8-question appendix quiz, and the PDF', () => {
     assert.equal(closerSopModules.length, 5)
     assert.deepEqual(CLOSER_SOP_MODULE_IDS, [
-      'how-to-use-admin',
+      'growth-desk',
+      'icp-score',
+      'audit-sequence',
       'packages-pitching',
-      'audit-to-agreement',
-      'scoring-pipeline',
-      'outreach-cadence',
+      'call-to-agreement',
     ])
     assert.equal(closerSopQuiz.length, 8)
     assert.equal(CLOSER_QUIZ_PASS_SCORE, 6)
@@ -44,7 +44,12 @@ describe('closer SOP training data', () => {
     assert.doesNotMatch(copy, /from \$1,200\/mo/i)
     assert.match(copy, /Custom quote|per quote|by quote/i)
     assert.doesNotMatch(copy, /Bidstack/i)
-    assert.ok(closerSopModules.some((module) => module.links.some((link) => link.href === '/admin/pipeline')))
+    // Matches the current pipeline: ICP 0-100 bands, the automatic audit sequence, no prices in email.
+    assert.match(copy, /70\+: call, then email\. 50–69: email only/)
+    assert.match(copy, /day 0.*day 3.*day 7/)
+    assert.match(copy, /never in email/i)
+    assert.doesNotMatch(copy, /0–2|8–10|Day 4–5|Day 10–14|\/admin\/pipeline/)
+    assert.ok(closerSopModules.some((module) => module.links.some((link) => link.href === '/admin/marketing')))
     assert.ok(closerSopModules.some((module) => module.links.some((link) => link.href === '/admin/sales-kit')))
     assert.ok(closerSopModules.some((module) => module.links.some((link) => link.href === CLOSER_TRAINING_PDF_PATH)))
   })
@@ -56,9 +61,9 @@ describe('closer SOP training data', () => {
 
     const almost = gradeCloserQuiz({
       ...allCorrectAnswers(),
-      'goal-outreach': 'a',
+      'call-band': 'a',
       'launch-price': 'a',
-      cadence: 'a',
+      sequence: 'a',
     })
     assert.equal(almost.score, 5)
     assert.equal(almost.passed, false)
@@ -75,17 +80,17 @@ describe('closer SOP training data', () => {
   })
 
   it('parses localStorage progress and keys it per user', () => {
-    assert.equal(trainingProgressStorageKey('user-1'), 'sh-training-progress:user-1')
+    assert.equal(trainingProgressStorageKey('user-1'), 'sh-training-progress:v2:user-1')
     assert.deepEqual(parseTrainingProgress(null).modulesCompleted, [])
     assert.deepEqual(parseTrainingProgress('not-json').modulesCompleted, [])
     const parsed = parseTrainingProgress(JSON.stringify({
-      modulesCompleted: ['how-to-use-admin', 12, 'outreach-cadence'],
+      modulesCompleted: ['growth-desk', 12, 'audit-sequence'],
       quizScore: 7,
       quizPassedAt: '2026-11-05T12:00:00.000Z',
     }))
-    assert.deepEqual(parsed.modulesCompleted, ['how-to-use-admin', 'outreach-cadence'])
+    assert.deepEqual(parsed.modulesCompleted, ['growth-desk', 'audit-sequence'])
     assert.equal(parsed.quizScore, 7)
-    assert.equal(toggleTrainingModule(parsed, 'how-to-use-admin').modulesCompleted.includes('how-to-use-admin'), false)
+    assert.equal(toggleTrainingModule(parsed, 'growth-desk').modulesCompleted.includes('growth-desk'), false)
   })
 
   it('wires Training into nav, Sales Kit, and the Training page without Bidstack', () => {

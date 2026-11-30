@@ -101,7 +101,7 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
           ) : null}
         </div>
         <p className="text-sm text-brand-muted leading-relaxed">
-          Five short modules from the Closer Training Manual, then an eight-question self-check.
+          Five short modules on how we sell now, then an eight-question self-check.
           Mark a module done when you have read it. Progress stays in this browser for your login.
         </p>
         <p className="text-xs text-brand-dim mt-3">
@@ -111,7 +111,7 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
             : ' · quiz not submitted'}
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
-          <DeepLink link={{ href: '/admin/pipeline', label: 'Open Pipeline' }} />
+          <DeepLink link={{ href: '/admin/marketing', label: 'Open the Growth desk' }} />
           <DeepLink link={{ href: '/admin/sales-kit', label: 'Open Sales Kit' }} />
           <DeepLink link={{ href: CLOSER_TRAINING_PDF_PATH, label: 'Open training PDF', external: true }} />
         </div>

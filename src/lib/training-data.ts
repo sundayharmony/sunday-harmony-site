@@ -4,7 +4,8 @@
 
 import { DISPUTE_OPS_TASK_TEMPLATES } from '@/lib/dispute-letters/dispute-lifecycle'
 import { packagePriceDisplay, packages } from '@/lib/data'
-import { SCORE_FACTORS, STAFF_PIPELINE_STAGES, STAGE_LABELS } from '@/lib/marketing-pipeline'
+import { STAFF_PIPELINE_STAGES, STAGE_LABELS } from '@/lib/marketing-pipeline'
+import { DAILY_CALL_TARGET } from '@/lib/marketing-workspace'
 
 // ══════════ COMPANY OVERVIEW ══════════
 export const companyInfo = {
@@ -181,7 +182,7 @@ export const recordKeepingRequirements = [
   },
   {
     requirement: 'Lead Status Updates',
-    description: 'Update lead status promptly (new, contacted, qualified, proposal sent, won, lost).',
+    description: 'Log every call on the Growth desk; the stage moves with it (Uncontacted, Emailed, Contacted, Offer made, Active client, Inactive).',
   },
   {
     requirement: 'Performance Reports',
@@ -315,24 +316,60 @@ function quizPrice(tier: string): string {
 
 export const closerSopModules: CloserSopModule[] = [
   {
-    id: 'how-to-use-admin',
-    title: 'How to use admin',
+    id: 'growth-desk',
+    title: 'Your day on the Growth desk',
     icon: '🖥️',
     sopSections: '01, 06, 07',
-    summary: 'Your daily workspace is Sunday Harmony admin: Today, Pipeline, Sales Kit, and Messages.',
+    summary: `Start every day on the Growth desk (Marketing → Today). Work the queue from the top and aim for ${DAILY_CALL_TARGET} calls.`,
     bullets: [
-      'Today (/admin) is the start-of-day hub: overdue todos, follow-ups, and billing cues for Active clients.',
-      'Pipeline is the prospect board and file. Score, stage, notes, and handoffs live here.',
-      'Sales Kit holds Materials (PDFs), Agreements & Proposals, and Outreach Emails. Use the Closer Training Manual from Materials when you need the full SOP.',
-      'Messages is your inbox. Settings is account and security. Todos are personal follow-ups.',
-      'Daily rhythm: clear Today on the Growth desk → work high scores and Contacted / Proposal stages → log every contact → follow up honestly, never invent audit results.',
-      'As a closer you mainly work leads handed to sales. Procurement owns early research; you own replies through close.',
+      'Today lists, in order: replies to answer, callbacks due, open offers, emails with no reply after 3 days, paid clients to hand to client relations, then today’s call list.',
+      'The call list is ICP 70+ leads, plus 50–69 leads with no email on file, highest score first. Ask those for an email so the audit can go out.',
+      'Open a lead to see its audit, notes and history. Log every call outcome: No answer, Left voicemail, Talked, Call back later, Not interested or Wrong number.',
+      'Logging a call books the next follow-up for you (no answer: 2 days, voicemail: 3 days, talked or call back: next day) and moves an early lead to Contacted. Not interested moves it to Inactive.',
+      'The Free-audit emails card shows what the automatic sequence sent today and whether it is paused. Check replies pulls new Gmail replies on demand; Gmail is also checked daily.',
+      'Pipeline shows every lead by stage. Sales Kit has scripts, agreements and PDFs. Messages is your inbox.',
     ],
     links: [
       { href: '/admin/marketing', label: 'Open the Growth desk' },
-      { href: '/admin/pipeline', label: 'Open Pipeline' },
+      { href: '/admin/marketing?view=pipeline', label: 'Open Pipeline' },
       { href: '/admin/sales-kit', label: 'Open Sales Kit' },
-      { href: '/admin/messages', label: 'Open Messages' },
+    ],
+  },
+  {
+    id: 'icp-score',
+    title: 'ICP score & who to call',
+    icon: '📈',
+    sopSections: '05',
+    summary: 'Every lead is scored out of 100 against our ideal customer. The score decides who gets called, who gets email only, and who we leave alone.',
+    bullets: [
+      'Ideal customer: an established US service business, high-ticket or repeat ($300+ sale), 2+ years open, 4.3★+ with 30+ Google reviews, and a visible online gap (no or broken site, weak Google profile, mismatched brand).',
+      'Score out of 100: industry 25 · reviews 20 · visible gap 20 · pays for software or ads 15 · size 10 · owner reachable 10.',
+      '70+: call, then email. 50–69: email only (call only if there is no email on file). Under 50: do not contact.',
+      'Lower fit: pizzerias, diners, bakeries, coffee shops, single-chair barbers and nail salons. Disqualified: unclaimed listings, corporate-branded franchises, owners you cannot reach.',
+      `Stages: ${STAFF_PIPELINE_STAGES.map((stage) => STAGE_LABELS[stage]).join(' → ')}. Emailed = the audit went out. Contacted = called, no conversation yet. Offer made = you talked and made an offer. Active client = accepted and paid. Inactive = not moving forward.`,
+    ],
+    links: [
+      { href: '/admin/marketing?view=pipeline', label: 'Open Pipeline' },
+      { href: '/admin/marketing?view=insights', label: 'See results by ICP band' },
+    ],
+  },
+  {
+    id: 'audit-sequence',
+    title: 'The free audit sends itself',
+    icon: '✉️',
+    sopSections: '03, 08',
+    summary: 'Leads scored 50+ with an email get a free online audit from sales@ automatically. You do not write or send cold emails.',
+    bullets: [
+      'The sequence: the audit on day 0, a nudge on day 3, a last note on day 7, all in one thread. It sends Tue–Thu only, best scores first, within a daily warm-up cap.',
+      'The audit checks six areas: Google profile, website, branding, social media, marketing, and systems (booking, forms, payments). Each area names the package that fixes it.',
+      'A reply stops the sequence and puts the lead at the top of your Today queue. Answer it the same day.',
+      'No reply after 3 days? The lead shows up as “Call the quiet emails”. Call about the audit.',
+      'Sending pauses on its own if more than 3% bounced on the last send day. Never resend audit emails by hand.',
+      'Any email you write yourself: no prices, sign as Sunday Harmony, link to /book for the free 30-minute call. Honor every opt-out at once.',
+    ],
+    links: [
+      { href: '/admin/marketing', label: 'See the Free-audit emails card' },
+      { href: '/admin/sales-kit', label: 'Open reply templates' },
     ],
   },
   {
@@ -340,14 +377,15 @@ export const closerSopModules: CloserSopModule[] = [
     title: 'Packages & pitching',
     icon: '✦',
     sopSections: '04',
-    summary: 'Sell a solution, not a laundry list. Primary close is Business Launch; add Marketing Partner when they need steady monthly help.',
+    summary: 'Sell the fix the audit found, not a laundry list. Prices come up on the call, never in email.',
     bullets: [
       packageLine('Business Essentials', 'Business Essentials — brand foundation.'),
-      packageLine('Business Launch', 'Business Launch — brand identity plus a website up to 5 pages, GBP, and launch graphics.'),
-      packageLine('Marketing Partner', 'Marketing Partner — monthly strategy, social, website updates, and GBP upkeep.'),
+      packageLine('Business Launch', 'Business Launch — brand identity plus a website, Google profile, and launch graphics.'),
+      packageLine('Marketing Partner', 'Marketing Partner — monthly strategy, social, website updates, and Google profile upkeep.'),
       packageLine('Custom Solutions', 'Custom Solutions by quote — e-commerce, print, apparel, wraps, ads, and systems.'),
-      'Map what they need: better website / from zero → Launch. No branding yet → Essentials. Ongoing support → Partner. Promo or specialty work → Custom / production quote.',
-      'Prices are starting points. The free audit shapes the final quote. Printing, hosting, domains, plugins, stock, ad spend, and video are not included unless quoted. Monthly work is month-to-month with 30 days’ written notice.',
+      'Use the audit: no site or a broken one, or a weak Google profile → Business Launch. A site that works but a brand that doesn’t match → Business Essentials. Social and steady marketing → Marketing Partner. Anything else → custom quote.',
+      'Prices are starting points; the audit shapes the final quote. Printing, hosting, domains, plugins, stock, ad spend, and video are extra unless quoted. No long-term contracts: monthly work is month-to-month with 30 days’ written notice.',
+      'Only say what is true: urgency only when it is real, and never invent deadlines, results, reviews or numbers.',
     ],
     links: [
       { href: '/admin/sales-kit', label: 'Open Sales Kit' },
@@ -355,57 +393,22 @@ export const closerSopModules: CloserSopModule[] = [
     ],
   },
   {
-    id: 'audit-to-agreement',
-    title: 'Audit → discovery → proposal → agreement',
+    id: 'call-to-agreement',
+    title: 'Call → offer → agreement → handoff',
     icon: '📝',
-    sopSections: '03, 05, 09, 10',
-    summary: 'Every outreach opens with a free written audit. Goal of each email is one reply — then discovery, a specific proposal, and a signed agreement.',
+    sopSections: '05, 09, 10',
+    summary: 'Open with the audit, ask before you pitch, make one clear offer, then get the agreement signed and the client handed off.',
     bullets: [
-      'The audit covers five areas: Google Business Profile and “near me” visibility; website messaging, speed, and conversion; social presence and consistency; ad spend if they run ads; prioritized next steps in plain English.',
-      'Reply in about one business day. They can implement with us, on their own, or pause. No obligation. Hook: free audit up front + a quick win within 30 days once they hire us.',
-      'After they reply, do not send a price list. Ask how they handle marketing now, whether they are satisfied with the site, the biggest challenge attracting customers, stalled projects, and the one thing they would improve.',
-      'Recommend a package from what they said plus audit findings. Send the Client Proposal (Sales Kit), then the Client Service Agreement when they say yes.',
-      'One-time work: about 50% deposit before work; ownership transfers on full payment. Monthly: billed in advance; first month before work begins. Never guarantee rankings, leads, or sales.',
-      'Before Client Relations takes over, fill handoff fields: services, scope, deliverables, deadline, promises, expectations, agreement signed, payment status, and proposal link.',
+      'Before you dial, read the lead’s audit and its “Fix these first” list. Open with fix #1: “We sent you a free audit of [Business]. The first thing we flagged was…”',
+      'Ask before you pitch: where new customers come from, what a good month looks like, what they have tried, what fixing #1 would change, and who else decides.',
+      'Book the free 30-minute call (/book) or make the offer on the spot. An offer they don’t accept on the call moves the lead to Offer made.',
+      'When they say yes, send the Client Service Agreement from Sales Kit for e-signature. One-time work: about 50% deposit before work; ownership transfers on full payment. Monthly: billed in advance.',
+      'Once they accept, move the lead to Active client, bill it from the lead\u2019s full file, fill the handoff fields (services, scope, deliverables, deadline, promises, payment status), and hand it to client relations.',
+      'Never guarantee rankings, leads, or sales.',
     ],
     links: [
       { href: '/admin/sales-kit', label: 'Open Sales Kit' },
-      { href: '/admin/pipeline', label: 'Open Pipeline' },
-    ],
-  },
-  {
-    id: 'scoring-pipeline',
-    title: 'Scoring & pipeline stages',
-    icon: '📈',
-    sopSections: '05, 06',
-    summary: 'Score five factors from 0–2 (total 0–10). Move the live stage as the deal actually moves — never skip logging.',
-    bullets: [
-      `Five factors, each 0–2: ${SCORE_FACTORS.map((factor) => factor.label.replace(/^Has an? /i, '').replace(/^Appears /i, '')).join('; ')}.`,
-      '8–10 is high priority, 5–7 is medium, 0–4 is hold. New prospects start Uncontacted.',
-      `Stages: ${STAFF_PIPELINE_STAGES.map((stage) => STAGE_LABELS[stage]).join(' → ')}.`,
-      'Uncontacted = no email yet. Emailed = an email was sent. Contacted = called and they did not answer. Offer made = a conversation happened and they did not accept on the call. Active client = accepted and paid. Inactive = not moving forward.',
-      'Confirm lane labels on the live Pipeline board. Log every contact; mark Lost / Nurture honestly when the timing is wrong.',
-    ],
-    links: [
-      { href: '/admin/pipeline', label: 'Open Pipeline' },
-    ],
-  },
-  {
-    id: 'outreach-cadence',
-    title: 'Outreach rules + cadence',
-    icon: '✉️',
-    sopSections: '08',
-    summary: 'Three emails, then stop. Personalize one real detail, stay under 150 words, and ask for one reply.',
-    bullets: [
-      'Day 1: first email (established / weak presence / startup / walk-in follow-up — pick the matching Sales Kit template).',
-      'Day 4–5: follow-up #1 in the same thread. Always give one free, specific tip.',
-      'Day 10–14: final follow-up, then stop and note it in Pipeline. A graceful exit often earns the later reply.',
-      'Always: personalize one real detail, keep it under 150 words, one ask, honor opt-outs immediately. Stay on marketing — brand, website, Google, social, print.',
-      'Sound like us: calm, confident, plain English. Include a mailing address in the signature and a real reply-to. Copy templates from Sales Kit → Outreach Emails.',
-    ],
-    links: [
-      { href: '/admin/sales-kit', label: 'Open Outreach Emails' },
-      { href: CLOSER_TRAINING_PDF_PATH, label: 'Open training PDF', external: true },
+      { href: '/admin/marketing', label: 'Open the Growth desk' },
     ],
   },
 ]
@@ -414,15 +417,48 @@ export const CLOSER_SOP_MODULE_IDS = closerSopModules.map((module) => module.id)
 
 export const closerSopQuiz: CloserQuizQuestion[] = [
   {
-    id: 'goal-outreach',
-    prompt: 'What is the goal of every outreach email?',
+    id: 'call-band',
+    prompt: 'A lead scores 74 on the ICP score. What happens?',
     options: [
-      { id: 'a', label: 'Book a paid consult on the first send' },
-      { id: 'b', label: 'One reply — lead with the free audit, not the pitch' },
-      { id: 'c', label: 'Send the full price list so they can self-select' },
-      { id: 'd', label: 'Get a signed agreement before the discovery call' },
+      { id: 'a', label: 'Do not contact it' },
+      { id: 'b', label: 'Email only, never call' },
+      { id: 'c', label: 'Call, then email: it gets the audit and lands on the call list' },
+      { id: 'd', label: 'Send the price list first' },
+    ],
+    correctId: 'c',
+  },
+  {
+    id: 'email-band',
+    prompt: 'A lead scores 58 and has no email on file. What do you do?',
+    options: [
+      { id: 'a', label: 'Skip it: 50–69 is email only' },
+      { id: 'b', label: 'Call and ask for an email so the free audit can go out' },
+      { id: 'c', label: 'Mark it Inactive' },
+      { id: 'd', label: 'Walk in the same day' },
     ],
     correctId: 'b',
+  },
+  {
+    id: 'sequence',
+    prompt: 'How does the free-audit email sequence work?',
+    options: [
+      { id: 'a', label: 'You write and send three emails by hand over two weeks' },
+      { id: 'b', label: 'It sends every day, as many as possible' },
+      { id: 'c', label: 'Audit on day 0, nudge on day 3, last note on day 7, Tue–Thu only, sent automatically from sales@' },
+      { id: 'd', label: 'One email, then a call the same afternoon' },
+    ],
+    correctId: 'c',
+  },
+  {
+    id: 'reply',
+    prompt: 'A lead replies to the audit email. What happens next?',
+    options: [
+      { id: 'a', label: 'The sequence stops and the lead goes to the top of your Today queue; answer the same day' },
+      { id: 'b', label: 'Nothing until the day-7 email goes out' },
+      { id: 'c', label: 'Send the full price list by email' },
+      { id: 'd', label: 'Hand it to client relations' },
+    ],
+    correctId: 'a',
   },
   {
     id: 'launch-price',
@@ -436,59 +472,26 @@ export const closerSopQuiz: CloserQuizQuestion[] = [
     correctId: 'c',
   },
   {
-    id: 'audit-areas',
-    prompt: 'Which five areas does the free audit cover?',
+    id: 'prices-in-email',
+    prompt: 'Where do prices come up?',
     options: [
-      { id: 'a', label: 'Payroll, bookkeeping, inventory, HR, and legal filings' },
-      { id: 'b', label: 'GBP / local visibility; website messaging, speed, and conversion; social consistency; ad spend if any; prioritized next steps' },
-      { id: 'c', label: 'Logo only, print menu, vehicle wrap, apparel, and paid ads' },
-      { id: 'd', label: 'Credit score, dispute letters, funding, referrals, and invoices' },
+      { id: 'a', label: 'In the first audit email' },
+      { id: 'b', label: 'On the call, never in email' },
+      { id: 'c', label: 'In every follow-up' },
+      { id: 'd', label: 'Only on the invoice' },
     ],
     correctId: 'b',
   },
   {
-    id: 'score-factors',
-    prompt: 'What are the five scoring factors, and what total is high priority?',
+    id: 'log-call',
+    prompt: 'You call and leave a voicemail. What do you do in the desk?',
     options: [
-      { id: 'a', label: 'Weakness, operating, need, decision-maker, ability to invest — each 0–2. High = 8–10' },
-      { id: 'b', label: 'Calls, emails, meetings, proposals, closes — each 0–5. High = 20+' },
-      { id: 'c', label: 'Website, ads, social, print, referrals — each 1–10. High = 40+' },
-      { id: 'd', label: 'Fit, budget, timeline only — each 0–3. High = 9' },
-    ],
-    correctId: 'a',
-  },
-  {
-    id: 'sales-kit-path',
-    prompt: 'Which admin path holds the PDF library and copyable outreach templates?',
-    options: [
-      { id: 'a', label: '/admin/content-kit — Content Kit tab' },
-      { id: 'b', label: '/admin/settings — Reference tab' },
-      { id: 'c', label: '/admin/sales-kit — Materials for PDFs, Outreach Emails for templates' },
-      { id: 'd', label: '/admin/clients — Files tab' },
+      { id: 'a', label: 'Nothing; voicemails don’t count' },
+      { id: 'b', label: 'Set a reminder in your own calendar' },
+      { id: 'c', label: 'Log “Left voicemail”: the lead moves to Contacted and the follow-up books itself for 3 days out' },
+      { id: 'd', label: 'Mark the lead Inactive' },
     ],
     correctId: 'c',
-  },
-  {
-    id: 'cadence',
-    prompt: 'Day 1 → Day 4–5 → Day 10–14. What happens at each step?',
-    options: [
-      { id: 'a', label: 'Proposal → agreement → invoice, then weekly forever' },
-      { id: 'b', label: 'Call, then voicemail, then a same-day drop-in' },
-      { id: 'c', label: 'LinkedIn connect, then a pitch deck, then a discount' },
-      { id: 'd', label: 'First email → follow-up #1 with a free tip → final follow-up, then stop' },
-    ],
-    correctId: 'd',
-  },
-  {
-    id: 'package-map',
-    prompt: 'A website from scratch maps to which package? Ongoing monthly help?',
-    options: [
-      { id: 'a', label: 'Website from scratch → Business Launch. Ongoing monthly → Marketing Partner' },
-      { id: 'b', label: 'Website from scratch → Business Essentials. Ongoing monthly → Custom Solutions' },
-      { id: 'c', label: 'Website from scratch → Marketing Partner. Ongoing monthly → Business Launch' },
-      { id: 'd', label: 'Both needs map to Custom Solutions only' },
-    ],
-    correctId: 'a',
   },
   {
     id: 'ownership',
@@ -525,8 +528,8 @@ export const liveTrainingResources: Array<{
   },
   {
     title: 'Pipeline board',
-    description: 'Score prospects, move stages, and log follow-ups on the live board.',
-    href: '/admin/pipeline',
+    description: 'Every lead by stage, with its ICP score and audit.',
+    href: '/admin/marketing?view=pipeline',
     icon: '📈',
   },
 ]
@@ -536,7 +539,7 @@ export function emptyTrainingProgress(): TrainingProgress {
 }
 
 export function trainingProgressStorageKey(userId: string): string {
-  return `sh-training-progress:${userId}`
+  return `sh-training-progress:v2:${userId}`
 }
 
 export function parseTrainingProgress(raw: string | null | undefined): TrainingProgress {
