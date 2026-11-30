@@ -5,7 +5,7 @@ import { letterLayout, stripHeaderIdentityBlocks } from '@/lib/dispute-letters/l
 import type { LetterPacketAttachment } from '@/lib/dispute-letters/letter-identity-attachments'
 import { isPdfBytes } from '@/lib/dispute-letters/letter-zip'
 import type { GeneratedLetter, LetterPreviewBlock, LetterPreviewLayout } from '@/lib/dispute-letters/types'
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib'
 import PDFDocumentKit from 'pdfkit'
 
 /** Same cursive face the on-screen preview and the Python letter use. */
@@ -199,30 +199,66 @@ function drawBlock(doc: PDFKit.PDFDocument, block: LetterPreviewBlock) {
   drawInline(doc, block.text || '', { indent, lineGap: tight ? 1 : 3 })
 }
 
-async function appendAttachment(doc: PDFDocument, file: LetterPacketAttachment) {
+type EnclosurePiece =
+  | { width: number; height: number; draw: (page: PDFPage, box: Box) => void }
+  /** A PDF page that can't be drawn into the shared page (e.g. no content stream): kept whole. */
+  | { wholePage: PDFPage }
+type Box = { x: number; y: number; width: number; height: number }
+
+/** Each document as something drawable: an image, or each page of an uploaded PDF. */
+async function enclosurePieces(doc: PDFDocument, file: LetterPacketAttachment): Promise<EnclosurePiece[]> {
   if (isPdfBytes(file.data)) {
     const source = await PDFDocument.load(file.data, { ignoreEncryption: true })
-    const pages = await doc.copyPages(source, source.getPageIndices())
-    for (const page of pages) doc.addPage(page)
-    return
+    const pieces: EnclosurePiece[] = []
+    for (const index of source.getPageIndices()) {
+      // pdf-lib embeds lazily and fails at save time on a page without a content stream.
+      if (!source.getPage(index).node.Contents()) {
+        const [copied] = await doc.copyPages(source, [index])
+        pieces.push({ wholePage: copied })
+        continue
+      }
+      const [page] = await doc.embedPdf(source, [index])
+      pieces.push({ width: page.width, height: page.height, draw: (target, box) => target.drawPage(page, box) })
+    }
+    return pieces
   }
   const mime = (file.mimeType || '').toLowerCase()
   const isPng = mime.includes('png') || (file.data[0] === 0x89 && file.data[1] === 0x50)
   const isJpg = mime.includes('jpeg') || mime.includes('jpg') || (file.data[0] === 0xff && file.data[1] === 0xd8)
-  if (!isPng && !isJpg) return
+  if (!isPng && !isJpg) return []
   const image = isPng ? await doc.embedPng(file.data) : await doc.embedJpg(file.data)
+  return [{ width: image.width, height: image.height, draw: (target, box) => target.drawImage(image, box) }]
+}
+
+/**
+ * All documents on one page: stacked (one column up to 3, two columns beyond), each
+ * scaled to fit its slot and centred, so the packet is the letter plus a single page.
+ */
+function drawEnclosurePage(doc: PDFDocument, all: EnclosurePiece[]) {
+  const pieces = all.filter((piece): piece is Extract<EnclosurePiece, { draw: unknown }> => 'draw' in piece)
+  for (const piece of all) if ('wholePage' in piece) doc.addPage(piece.wholePage)
+  if (!pieces.length) return
   const page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT])
   const margin = 36
-  const maxW = PAGE_WIDTH - margin * 2
-  const maxH = PAGE_HEIGHT - margin * 2
-  const scale = Math.min(maxW / image.width, maxH / image.height)
-  const width = image.width * scale
-  const height = image.height * scale
-  page.drawImage(image, {
-    x: (PAGE_WIDTH - width) / 2,
-    y: (PAGE_HEIGHT - height) / 2,
-    width,
-    height,
+  const gap = 14
+  const cols = pieces.length > 3 ? 2 : 1
+  const rows = Math.ceil(pieces.length / cols)
+  const slotW = (PAGE_WIDTH - margin * 2 - gap * (cols - 1)) / cols
+  const slotH = (PAGE_HEIGHT - margin * 2 - gap * (rows - 1)) / rows
+  pieces.forEach((piece, index) => {
+    const col = index % cols
+    const row = Math.floor(index / cols)
+    const scale = Math.min(slotW / piece.width, slotH / piece.height)
+    const width = piece.width * scale
+    const height = piece.height * scale
+    const slotX = margin + col * (slotW + gap)
+    const slotTop = PAGE_HEIGHT - margin - row * (slotH + gap)
+    piece.draw(page, {
+      x: slotX + (slotW - width) / 2,
+      y: slotTop - slotH + (slotH - height) / 2,
+      width,
+      height,
+    })
   })
 }
 
@@ -262,14 +298,16 @@ export async function renderLetterPdfWithIdentity(
   // Attach first, so the Enclosures list names exactly what made it into the PDF.
   const enclosures = await PDFDocument.create()
   const attached: string[] = []
+  const pieces: EnclosurePiece[] = []
   for (const file of attachments) {
-    const before = enclosures.getPageCount()
-    await appendAttachment(enclosures, file)
-    if (enclosures.getPageCount() === before) {
+    const filePieces = await enclosurePieces(enclosures, file)
+    if (!filePieces.length) {
       throw new Error(`${file.zipName} could not be added to the letter PDF. Re-save it with "Crop for letters".`)
     }
+    pieces.push(...filePieces)
     attached.push(file.zipName)
   }
+  if (pieces.length) drawEnclosurePage(enclosures, pieces)
 
   const text = letter.markdown || letter.plain_text || ''
   const layout = letter.preview?.blocks?.length

@@ -108,7 +108,8 @@ export async function sessionEnclosureSignature(sessionId: string): Promise<stri
  */
 export function zipLetterKeys(letters: readonly StoredZipLetter[]): string[] {
   const sig = letters[0]?.enclosure_sig || ''
-  return [...letters.map((letter) => letter.id), ...(sig ? [`enclosures-${sig}`] : [])]
+  // Layout version: bump with the stored PDF version (.v6) so ZIPs of old layouts rebuild.
+  return [...letters.map((letter) => letter.id), 'layout-v6', ...(sig ? [`enclosures-${sig}`] : [])]
 }
 
 export async function resolveZipDownloadFilename(sessionId: string): Promise<string> {
