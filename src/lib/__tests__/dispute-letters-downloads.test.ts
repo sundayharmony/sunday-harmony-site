@@ -41,7 +41,7 @@ describe('dispute letter downloads and preview', () => {
     assert.doesNotMatch(disputeLetterDownloadUrl('sess', 'letter-1'), /format=txt/)
   })
 
-  it('omits txt downloads and keeps a pdf ZIP on the result step', () => {
+  it('omits txt downloads and downloads letter PDFs (no ZIP button) on the result step', () => {
     const ui = source('src/components/dispute-letters/DisputeLettersResultStep.tsx')
     const downloadRoute = source(
       'src/app/api/admin/dispute-letters/[id]/letters/[letterId]/download/route.ts'
@@ -49,8 +49,8 @@ describe('dispute letter downloads and preview', () => {
     const zipRoute = source('src/app/api/admin/dispute-letters/[id]/letters/download-zip/route.ts')
     assert.doesNotMatch(ui, /Download \.txt/)
     assert.doesNotMatch(ui, /format.*txt/)
-    assert.match(ui, /zipDownloadButtonLabel/)
-    assert.match(ui, /downloadDisputeLettersZip/)
+    assert.match(ui, /downloadLetterPdfs/)
+    assert.doesNotMatch(ui, /downloadDisputeLettersZip|Building ZIP|prepareDisputeLettersZip/)
     assert.match(ui, /Confirm All Letters Sent/)
     assert.match(ui, /confirmLetterPackageSent/)
     assert.doesNotMatch(ui, /Mark sent/)
@@ -73,10 +73,9 @@ describe('dispute letter downloads and preview', () => {
     assert.doesNotMatch(zipRoute, /buildLetterPacketZipFiles/)
     assert.doesNotMatch(zipRoute, /markLetterSent/)
     assert.doesNotMatch(zipRoute, /sent_at/)
-    assert.match(ui, /same letter PDFs as Download \.pdf|photo ID, proof of residence, and Social Security card/i)
-    assert.match(ui, /zipReadyLabel|zipReady/)
-    assert.match(ui, /zipError/)
-    assert.match(ui, /zipErrorLabel/)
+    assert.match(ui, /photo ID, proof of address and Social Security card/i)
+    // The letters step downloads PDFs directly; the ZIP status line is gone.
+    assert.doesNotMatch(ui, /zipReadyLabel|zipErrorLabel/)
     assert.match(ui, /disputeLetterDownloadUrl/)
     assert.doesNotMatch(ui, /PDF is not ready yet/)
     const clientApi = source('src/lib/dispute-letters/client-api.ts')
@@ -121,9 +120,8 @@ describe('dispute letter downloads and preview', () => {
     assert.match(generateRoute, /letterIdentityBypassAllowed/)
     assert.match(generateRoute, /bypass_missing_identity|canBypass/)
     const panel = source('src/components/dispute-letters/DisputeRoundsPanel.tsx')
-    assert.match(panel, /downloadDisputeLettersZip/)
-    assert.match(panel, /zipDownloadButtonLabel|Building ZIP|Downloading/)
-    assert.match(panel, /zipReadyLabel/)
+    assert.match(panel, /downloadLetterPdfs/)
+    assert.doesNotMatch(panel, /downloadDisputeLettersZip|zipReadyLabel/)
   })
 
   it('prints the cursive signature and account titles without asterisks', async () => {
@@ -217,7 +215,8 @@ describe('dispute letter downloads and preview', () => {
     const lifecycle = source('src/app/api/admin/dispute-letters/lifecycle/route.ts')
     assert.match(panel, /Confirm All Letters Sent/)
     assert.match(panel, /Letter package/)
-    assert.match(panel, /zipDownloadButtonLabel/)
+    assert.match(panel, /downloadLetterPdfs/)
+    assert.doesNotMatch(panel, /zipDownloadButtonLabel/)
     assert.match(panel, /Photo ID, proof of residence, and Social Security card are in each letter/)
     assert.doesNotMatch(panel, /ITEM_OUTCOMES/)
     assert.doesNotMatch(panel, /Mark sent/)

@@ -7,18 +7,14 @@ import type { GeneratedLetter, LetterPreviewBlock, LetterPreviewLayout } from '@
 import {
   confirmLetterPackageSent,
   disputeLetterDownloadUrl,
-  downloadDisputeLettersZip,
+  downloadLetterPdfs,
   fetchDisputeLetters,
   fetchLetterGenerateStatus,
   fetchLetterPackageForSession,
-  prepareDisputeLettersZip,
 } from '@/lib/dispute-letters/client-api'
 import type { LetterPackageSnapshot } from '@/lib/dispute-letters/dispute-lifecycle'
 import {
   letterPackageDisplayCode,
-  zipDownloadButtonLabel,
-  zipErrorLabel,
-  zipReadyLabel,
 } from '@/lib/dispute-letters/dispute-lifecycle'
 import type { SkippedLetterPlan } from '@/lib/dispute-letters/generate-job'
 import { letterLayout, stripHeaderIdentityBlocks } from '@/lib/dispute-letters/letter-layout'
@@ -127,7 +123,7 @@ export default function DisputeLettersResultStep({
   const [error, setError] = useState('')
   const [skipped, setSkipped] = useState<SkippedLetterPlan[]>([])
   const [pkg, setPkg] = useState<LetterPackageSnapshot | null>(null)
-  const [busy, setBusy] = useState<'zip' | 'sent' | null>(null)
+  const [busy, setBusy] = useState<'pdf' | 'sent' | null>(null)
 
   const refreshPackage = useCallback(async () => {
     try {
@@ -138,14 +134,12 @@ export default function DisputeLettersResultStep({
     }
   }, [sessionId])
 
-  async function downloadZip() {
-    setBusy('zip')
+  async function downloadAllPdfs() {
+    setBusy('pdf')
     setError('')
     try {
-      await downloadDisputeLettersZip(sessionId)
-      await refreshPackage()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'ZIP download failed')
+      await downloadLetterPdfs(sessionId, letters.map((letter) => letter.id))
+      window.setTimeout(() => void refreshPackage(), 1500)
     } finally {
       setBusy(null)
     }
@@ -209,39 +203,6 @@ export default function DisputeLettersResultStep({
     }
   }, [sessionId, refreshPackage])
 
-  // Keep polling while the prebuilt ZIP is still preparing after Generate Letters.
-  useEffect(() => {
-    if (!sessionId || !letters.length) return
-    if (pkg?.zipReady) return
-    let cancelled = false
-    let lastKickAt = 0
-    const tick = async () => {
-      const status = pkg?.zipStatus
-      const now = Date.now()
-      // Re-kick stale "building" after the server heartbeat window (~30s) so a
-      // killed background prepare cannot leave the button stuck forever.
-      const staleBuilding = status === 'building' && now - lastKickAt >= 35_000
-      const needsKick = !pkg || status === 'pending' || status === 'failed' || lastKickAt === 0 || staleBuilding
-      if (needsKick) {
-        lastKickAt = now
-        try {
-          await prepareDisputeLettersZip(sessionId, { wait: false })
-        } catch {
-          /* prepare is best-effort; download still waits on the status poll */
-        }
-      }
-      if (!cancelled) await refreshPackage()
-    }
-    void tick()
-    const timer = window.setInterval(() => {
-      void tick()
-    }, 2500)
-    return () => {
-      cancelled = true
-      window.clearInterval(timer)
-    }
-  }, [sessionId, letters.length, pkg?.zipReady, pkg?.zipStatus, refreshPackage])
-
   if (!sessionId) return null
 
   const generatedCount = pkg?.generatedCount || letters.length
@@ -260,7 +221,7 @@ export default function DisputeLettersResultStep({
         </h2>
         <p className={`mt-2 text-sm ${letters.length ? 'text-green-800' : 'text-amber-900'}`}>
           {letters.length
-            ? 'Generate, then Download all (ZIP) — it packs the same letter PDFs as Download .pdf (with photo ID, proof of residence, and Social Security card). Or download each bureau PDF one at a time. Downloading does not mark items Sent.'
+            ? 'Each letter PDF includes the photo ID, proof of address and Social Security card. Downloading does not mark items Sent.'
             : skipped.length
               ? 'Add missing furnisher addresses on Confirm and generate again.'
               : 'No letters for this report yet. Click Select items for letters, pick the accounts to dispute (up to 7 per bureau in Round 1), then Confirm and Generate.'}
@@ -270,17 +231,7 @@ export default function DisputeLettersResultStep({
             <li>
               <span className="font-semibold">{generatedCount} dispute letter{generatedCount === 1 ? '' : 's'} generated</span>
             </li>
-            <li>
-              {downloaded
-                ? 'ZIP Downloaded ✓'
-                : pkg
-                  ? zipReadyLabel(pkg.zipStatus, pkg.zipReady)
-                  : 'ZIP not ready yet'}
-              {!downloaded && pkg?.zipReady ? ' · ready to download' : ''}
-              {!downloaded && pkg?.zipStatus === 'failed' && pkg.zipError
-                ? ` · ${zipErrorLabel(pkg.zipError)}`
-                : ''}
-            </li>
+            {downloaded && <li>PDF downloaded ✓</li>}
             <li>
               {allSent
                 ? 'All letters confirmed Sent'
@@ -292,16 +243,15 @@ export default function DisputeLettersResultStep({
           {letters.length > 0 && (
             <button
               type="button"
-              disabled={busy === 'zip' || pkg?.zipStatus === 'building'}
-              onClick={() => void downloadZip()}
+              disabled={busy === 'pdf'}
+              onClick={() => void downloadAllPdfs()}
               className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
             >
-              {zipDownloadButtonLabel({
-                busy: busy === 'zip',
-                zipReady: Boolean(pkg?.zipReady),
-                zipStatus: pkg?.zipStatus,
-                downloaded,
-              })}
+              {busy === 'pdf'
+                ? 'Downloading…'
+                : letters.length === 1
+                  ? 'Download PDF'
+                  : `Download all ${letters.length} PDFs`}
             </button>
           )}
           {letters.length > 0 && !allSent && (

@@ -7,9 +7,6 @@ import {
   formatStatusHistory,
   itemStatusLabel,
   letterPackageDisplayCode,
-  zipDownloadButtonLabel,
-  zipErrorLabel,
-  zipReadyLabel,
   notYetDisputedFromItems,
   type DisputeCfpbEscalationRow,
   type DisputeItemRow,
@@ -19,7 +16,7 @@ import {
   type LetterPackageSnapshot,
 } from '@/lib/dispute-letters/dispute-lifecycle'
 import { BUREAU_LABELS } from '@/lib/dispute-letters/types'
-import { backfillHistoricalRound1, confirmLetterPackageSent, downloadDisputeLettersZip, resetApplicationDisputeLetters } from '@/lib/dispute-letters/client-api'
+import { backfillHistoricalRound1, confirmLetterPackageSent, downloadLetterPdfs, resetApplicationDisputeLetters } from '@/lib/dispute-letters/client-api'
 
 export default function DisputeRoundsPanel({ applicationId }: { applicationId: string }) {
   const [snapshot, setSnapshot] = useState<DisputeLifecycleSnapshot | null>(null)
@@ -183,7 +180,7 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
         <div>
           <h3 className="text-sm font-bold text-brand-text">Dispute rounds</h3>
           <p className="mt-1 text-sm text-brand-dim">
-            Select items, generate letters, download the ZIP, then confirm the package was mailed.
+            Select items, generate letters, download the PDFs, then confirm the package was mailed.
             Status follows the package automatically — generating or downloading does not mark items
             Sent.
           </p>
@@ -430,7 +427,7 @@ function RoundCard({
       {pkg ? (
         <p className="mt-0.5 text-brand-dim">
           {pkg.generatedCount} letter{pkg.generatedCount === 1 ? '' : 's'}
-          {pkg.downloaded ? ' · ZIP Downloaded ✓' : ''}
+          {pkg.downloaded ? ' · PDF downloaded ✓' : ''}
           {pkg.allSent
             ? ' · All sent'
             : pkg.pendingCount
@@ -484,15 +481,15 @@ function LetterPackageCard({
   const allSent = pkg.allSent
   const members = pkg.members
 
-  async function downloadZip() {
-    if (!sessionId) return
+  const letterIds = members.map((member) => member.letter_id).filter((id): id is string => Boolean(id))
+
+  async function downloadPdfs() {
+    if (!sessionId || !letterIds.length) return
     setBusy(true)
     onError('')
     try {
-      await downloadDisputeLettersZip(sessionId)
-      onRefresh()
-    } catch (e) {
-      onError(e instanceof Error ? e.message : 'ZIP download failed')
+      await downloadLetterPdfs(sessionId, letterIds)
+      window.setTimeout(onRefresh, 1500)
     } finally {
       setBusy(false)
     }
@@ -522,28 +519,20 @@ function LetterPackageCard({
           <p className="mt-1 text-sm font-semibold text-brand-text">{workflow.label}</p>
           <p className="mt-0.5 text-xs text-brand-dim">
             {generatedCount} letter{generatedCount === 1 ? '' : 's'} generated
-            {downloaded
-              ? ' · ZIP Downloaded ✓'
-              : ` · ${zipReadyLabel(pkg.zipStatus, pkg.zipReady)}`}
+            {downloaded ? ' · PDF downloaded ✓' : ''}
             {allSent ? ' · Sent confirmation recorded' : downloaded ? ' · Ready to Send' : ''}
-            {pkg.zipStatus === 'failed' && pkg.zipError ? ` · ${zipErrorLabel(pkg.zipError)}` : ''}
             {' · Photo ID, proof of residence, and Social Security card are in each letter'}
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
-          {sessionId && (
+          {sessionId && letterIds.length > 0 && (
             <button
               type="button"
-              disabled={busy || pkg.zipStatus === 'building'}
-              onClick={() => void downloadZip()}
+              disabled={busy}
+              onClick={() => void downloadPdfs()}
               className="rounded px-2 py-1 text-xs font-semibold border border-brand-border bg-white hover:bg-neutral-50 disabled:opacity-50"
             >
-              {zipDownloadButtonLabel({
-                busy,
-                zipReady: pkg.zipReady,
-                zipStatus: pkg.zipStatus,
-                downloaded,
-              })}
+              {letterIds.length === 1 ? 'Download PDF' : `Download ${letterIds.length} PDFs`}
             </button>
           )}
           {!allSent && (

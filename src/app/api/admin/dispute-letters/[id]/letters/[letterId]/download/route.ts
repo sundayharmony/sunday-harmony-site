@@ -4,6 +4,7 @@ import { buildAndStoreLetterPdf, sessionEnclosureSignature } from '@/lib/dispute
 import { readStoredLetterDocxForSession } from '@/lib/dispute-letters/letter-docx-store'
 import { isPdfBytes } from '@/lib/dispute-letters/letter-zip'
 import { requireDisputeSessionAccess } from '@/lib/dispute-letters/session-auth'
+import { recordLetterPackageDownload } from '@/lib/dispute-letters/dispute-lifecycle-db'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (!data || !isPdfBytes(data)) {
       return NextResponse.json({ error: 'PDF is not ready yet' }, { status: 409 })
     }
+    // Counts toward "Ready to Send" (it used to count only ZIP downloads). Never marks Sent.
+    await recordLetterPackageDownload(id).catch(() => null)
     return new Response(new Uint8Array(data), {
       status: 200,
       headers: {

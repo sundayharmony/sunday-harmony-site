@@ -487,6 +487,22 @@ export function disputeLetterDownloadUrl(sessionId: string, letterId: string, fo
   return `/api/admin/dispute-letters/${sessionId}/letters/${letterId}/download?format=${format}`
 }
 
+/**
+ * Download each letter PDF in turn (the browser may ask once to allow several downloads).
+ * A short gap keeps browsers from dropping back-to-back downloads.
+ */
+export async function downloadLetterPdfs(sessionId: string, letterIds: string[]): Promise<void> {
+  for (const [index, letterId] of letterIds.entries()) {
+    if (index) await new Promise((resolve) => setTimeout(resolve, 700))
+    const link = document.createElement('a')
+    link.href = disputeLetterDownloadUrl(sessionId, letterId, 'pdf')
+    link.download = ''
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
+}
+
 export function disputeLettersZipUrl(sessionId: string) {
   return `/api/admin/dispute-letters/${sessionId}/letters/download-zip`
 }
