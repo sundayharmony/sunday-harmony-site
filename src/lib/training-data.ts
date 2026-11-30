@@ -515,7 +515,7 @@ export const liveTrainingResources: Array<{
 }> = [
   {
     title: 'Closer Training Manual',
-    description: 'Full SOP PDF: admin dashboard, packages, outreach, discovery, proposal, and close.',
+    description: 'Full PDF: the Growth desk, ICP score, the automatic free audit, call scripts, packages, and the close.',
     href: CLOSER_TRAINING_PDF_PATH,
     icon: '📘',
     external: true,

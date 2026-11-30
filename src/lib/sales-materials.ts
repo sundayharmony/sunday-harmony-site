@@ -65,7 +65,7 @@ export const salesMaterials: SalesMaterial[] = [
   {
     id: 'closer-training-sop',
     title: 'Closer Training Manual',
-    description: 'SOP for sales closers: admin dashboard, packages, outreach, discovery, proposal, and close.',
+    description: 'How we sell now: the Growth desk, ICP score, the automatic free audit, the call, and the close.',
     pdfPath: '/sales-materials/closer-training-sop.pdf',
     category: 'training',
     forRoles: ['admin', 'sales'],
