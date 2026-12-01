@@ -174,4 +174,105 @@ const fundingPipeline: LifeboardTool = {
   },
 }
 
-export const LIFEBOARD_TOOLS: LifeboardTool[] = [openTasks, leadActivity, fundingPipeline]
+/** Mon..today (Eastern) for 'week', the 1st..today for 'month'. */
+export function periodStart(period: unknown, today = easternYmd()): string {
+  if (period === 'month') return `${today.slice(0, 8)}01`
+  const dow = new Date(`${today}T12:00:00Z`).getUTCDay()
+  return addDays(today, -((dow + 6) % 7))
+}
+
+export const WEEKLY_GOAL = 10_000
+
+const revenue: LifeboardTool = {
+  name: 'revenue',
+  title: 'Revenue toward the weekly goal',
+  description:
+    'Money received through Stripe this week (Mon to today, Eastern) or this month: total after refunds, number of payments, the $10K weekly goal, and consultation calls booked. Totals only, no customer details. Payments made outside Stripe are not included.',
+  inputSchema: {
+    type: 'object',
+    properties: { period: { type: 'string', enum: ['week', 'month'], description: 'Default week' } },
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: true },
+  async run(args) {
+    const today = easternYmd()
+    const from = periodStart(args.period, today)
+    const gte = Math.floor(Date.parse(easternDayStartIso(from)) / 1000)
+    let gross = 0
+    let refunded = 0
+    let payments = 0
+    let stripeOk = true
+    try {
+      const { getStripe } = await import('@/lib/stripe')
+      for await (const ch of getStripe().charges.list({ created: { gte }, limit: 100 })) {
+        if (ch.status !== 'succeeded' || !ch.paid) continue
+        gross += ch.amount
+        refunded += ch.amount_refunded || 0
+        payments += 1
+      }
+    } catch {
+      stripeOk = false
+    }
+    let booked: number | null = null
+    if (isSupabaseConfigured()) {
+      const { count, error } = await getSupabase()
+        .from('consultation_bookings')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', easternDayStartIso(from))
+        .neq('status', 'cancelled')
+      if (!error) booked = count ?? 0
+    }
+    const total = Math.round(gross - refunded) / 100
+    return {
+      period: args.period === 'month' ? 'month' : 'week',
+      from,
+      to: today,
+      total: stripeOk ? total : null,
+      payments: stripeOk ? payments : null,
+      weekly_goal: WEEKLY_GOAL,
+      consultations_booked: booked,
+      note: stripeOk ? 'Stripe payments only.' : "Couldn't reach Stripe.",
+    }
+  },
+}
+
+/** Only a phone from a public Google listing leaves the site (public business data), never one a person gave us. */
+export function publicPhone(r: { phone?: unknown; google_place_id?: unknown }): string | null {
+  return r.google_place_id && r.phone ? String(r.phone) : null
+}
+
+const callList: LifeboardTool = {
+  name: 'call_list',
+  title: 'Who to call today',
+  description:
+    'Marketing leads with a follow-up due today or overdue, already emailed or further and scoring 50+, best first: business name, stage, score, follow-up time, website, and the phone number from their public Google listing when there is one. Marketing leads only.',
+  inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  annotations: { readOnlyHint: true },
+  async run() {
+    const today = easternYmd()
+    const { data, error } = await requireDb()
+      .from('leads')
+      .select('business, pipeline_stage, follow_up_at, prospect_score, phone, website, google_place_id')
+      .eq('lead_type', 'marketing_lead')
+      .not('follow_up_at', 'is', null)
+      .lt('follow_up_at', easternDayStartIso(addDays(today, 1)))
+      .order('prospect_score', { ascending: false, nullsFirst: false })
+      .limit(100)
+    if (error) throw new Error("Couldn't load leads")
+    const calls = (data || [])
+      .filter((r) => isActionableFollowUp(stageFromStorage(r.pipeline_stage), r.prospect_score))
+      .slice(0, 15)
+      .map((r) => ({
+        business: String(r.business || 'Unnamed lead'),
+        stage: STAGE_LABELS[stageFromStorage(r.pipeline_stage)],
+        score: r.prospect_score ?? null,
+        follow_up_at: r.follow_up_at,
+        overdue: String(r.follow_up_at) < easternDayStartIso(today),
+        phone: publicPhone(r),
+        website: r.website ? String(r.website) : null,
+      }))
+    return { date: today, count: calls.length, calls }
+  },
+}
+
+export const LIFEBOARD_TOOLS: LifeboardTool[] = [openTasks, leadActivity, fundingPipeline, revenue, callList]
