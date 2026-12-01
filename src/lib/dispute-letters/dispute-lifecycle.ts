@@ -1568,8 +1568,8 @@ export const DISPUTE_OPS_TASK_TEMPLATES = [
     id: 'round1-mail',
     title: 'Mail Round 1 packet',
     steps: [
-      'Print bureau + furnisher letters',
-      'Attach government ID and a photo of mail',
+      'Download PDF and print the bureau letters (plus any furnisher letters you ticked)',
+      'Check the packet includes the photo ID, photo of mail and Social Security card',
       'Mail certified / priority and log tracking',
       'Set deadline (delivery + 30 days) and mark awaiting response',
     ],

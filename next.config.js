@@ -63,6 +63,8 @@ const nextConfig = {
     // Credit progress report PDF: brand fonts + white logo (src/lib/credit-repair-progress-pdf.ts).
     '/api/admin/dispute-letters/[id]/progress/pdf': ['./src/assets/fonts/*.woff', './public/logo-white.png'],
     '/api/admin/credit-funding/[id]/send-progress-pdf': ['./src/assets/fonts/*.woff', './public/logo-white.png'],
+    // Staff ops playbooks PDF reads the markdown at request time (src/lib/ops-playbooks-pdf.ts).
+    '/api/admin/ops-playbooks/pdf': ['./services/dispute-letters-api/knowledge/ops/*.md', './src/assets/fonts/*.woff', './public/logo-white.png'],
   },
   serverExternalPackages: [
     'pdfkit',

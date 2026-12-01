@@ -262,15 +262,15 @@ export default function TrainingPage() {
             {role === 'admin' && disputeOpsTraining.staffPdfHref ? (
               <a
                 href={disputeOpsTraining.staffPdfHref}
-                className="mt-4 inline-flex items-center rounded-lg bg-brand-text px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-brand-text px-5 text-sm font-semibold text-white hover:opacity-90"
               >
-                Download staff ops playbooks PDF (admin only)
+                Download the Credit Ops Playbooks PDF (admin only)
               </a>
             ) : null}
           </div>
 
           <div>
-            <h2 className="text-lg font-bold text-brand-text mb-4">Round 1 → N narrative</h2>
+            <h2 className="text-lg font-bold text-brand-text mb-4">How a round works</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {disputeOpsTraining.narrative.map((step) => (
                 <div key={step.round} className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">

@@ -4,7 +4,7 @@ Short rules extracted from Stephen Smith video playbooks for prompts and UI. Ful
 
 ## Round strategy (Sunday Harmony)
 
-1. Round 1 → generate letters for **Equifax, Experian, and TransUnion** (≤7 items each).
+1. Round 1 → generate letters for **Equifax, Experian, and TransUnion**. Letters split at 7 items each; furnisher letters are opt-in per account.
 2. Fill Round 1 slots with **evidence-grounded cross-bureau inconsistencies** first.
 3. Do **not** treat “missing on another bureau” alone as an error.
 4. After mismatches are deleted/aligned, Round 2+ targets **consistent inaccuracies** still on the reporting bureaus.

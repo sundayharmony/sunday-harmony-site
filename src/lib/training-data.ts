@@ -193,31 +193,33 @@ export const bestPractices = [
 export const disputeOpsTraining = {
   title: 'Credit Repair / Dispute Ops',
   overview:
-    'Dispute ops runs Round 1 → Round N letters against the bureaus and furnishers, logs outcomes, and escalates stubborn items (including CFPB drafts). Use the Dispute Letters workflow plus the rounds panel on each credit-funding application.',
+    'Dispute ops works each credit-funding application in rounds: upload the client\u2019s bureau reports, run Credit Intelligence, pick the items, generate letters, mail them, log the outcomes, then build the next round. Credit repair is a separate door from consulting; never promise deletions or score changes.',
   narrative: [
     {
       round: 'Round 1',
       summary:
-        'Generate letters for all three bureaus (≤7 items each). Prioritize evidence-grounded cross-bureau inconsistencies first. Absent reporting on another bureau is not an error. Print the packet with ID/address proof, mail certified/priority, log tracking, and set the 30-day response deadline from delivery (or mail date).',
+        'Upload a report for each bureau and run Credit Intelligence. Pick evidence-grounded cross-bureau inconsistencies first; absent reporting on another bureau is not an error. Only the bureaus are ticked by default; add a furnisher letter per account only when it helps. Letters split at 7 items each, so a long list becomes more than one letter. Use Download PDF (the packet includes the client\u2019s photo ID, photo of mail and Social Security card), print, mail certified or priority, log tracking, and set the 30-day deadline from delivery (or mail date).',
     },
     {
       round: 'Round 2',
       summary:
-        'After mismatches are deleted or aligned, focus consistent-across-reporting-bureaus inaccuracies. Log outcomes (deleted / verified / updated / no response). Route verified → method of verification, no response → warning/intent, collections → debt validation. Keep follow-ups tight, then mail and refresh the deadline.',
+        'Log each outcome (deleted / verified / updated / no response). Once mismatches are deleted or aligned, target inaccuracies that are consistent across the reporting bureaus. Route verified \u2192 method of verification, no response \u2192 warning of intent, collections \u2192 debt validation. Mail and refresh the deadline.',
     },
     {
       round: 'Round 3+',
       summary:
-        'Escalate stubborn verified/no-response items toward CFPB complaint drafts. Staff still print/mail letters from Credit Intelligence. Follow-up bureau reports go in Report history.',
+        'Escalate stubborn verified or no-response items to a CFPB complaint draft built from the unresolved items. The client files it on consumerfinance.gov themselves. Upload follow-up bureau reports in Report history; they are the round\u2019s responses.',
     },
   ],
   taskTemplates: DISPUTE_OPS_TASK_TEMPLATES,
   tips: [
-    'Never store client consumerfinance.gov passwords — clients submit CFPB complaints themselves.',
-    'Mark rounds mailed / awaiting response before opening the next round.',
+    'Clients file CFPB complaints themselves on consumerfinance.gov; staff never log in as the client.',
+    'Mark a round mailed / awaiting response before opening the next round.',
     'Upload follow-up bureau reports in Report history. Those files are the round responses.',
-    'Download the admin-only Credit Ops Playbooks PDF from this tab for Stephen Smith method checklists (inconsistency-first Round 1).',
-    'Do not put DOB, full SSN, or street address into any AI prompt — letter templates already handle identity blocks.',
+    'Release a round to the client portal when the letters are ready; the client downloads them and uploads bureau replies.',
+    'Never put credit reports, DOB, SSN, addresses or bureau logins into any AI tool. Letters are built from templates.',
+    'Never promise deletions, timelines or score changes, in writing or on the phone.',
+    'Admins: the Credit Ops Playbooks PDF on this tab has the full round checklists (inconsistency-first Round 1).',
   ],
   staffPdfHref: '/api/admin/ops-playbooks/pdf',
 }
