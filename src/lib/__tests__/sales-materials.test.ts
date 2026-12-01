@@ -45,7 +45,7 @@ describe('sales materials', () => {
     assert.ok(socialPosts?.forRoles.includes('marketing'))
   })
 
-  it('has six outreach email templates with required fields', () => {
+  it('has six reply email templates with required fields', () => {
     assert.ok(outreachEmailTemplates.length >= 6)
     
     for (const template of outreachEmailTemplates) {
@@ -58,9 +58,15 @@ describe('sales materials', () => {
       assert.ok(template.tip, 'Each template needs a tip')
     }
     
-    const firstTemplate = outreachEmailTemplates.find(t => t.id === 'established-outdated')
+    const firstTemplate = outreachEmailTemplates.find(t => t.id === 'reply-interested')
     assert.ok(firstTemplate)
     assert.match(firstTemplate.body, /audit/i, 'First template should mention audit')
+    for (const template of outreachEmailTemplates) {
+      // Outreach rules: no prices in email, book at /book, sign as Sunday Harmony.
+      assert.doesNotMatch(template.body, /\$\d/, `${template.id} must not include a price`)
+      assert.match(template.body, /Sunday Harmony$/, `${template.id} signs as Sunday Harmony`)
+      assert.doesNotMatch(template.body, /\[Your Name\]/, `${template.id} must not sign with a personal name`)
+    }
   })
 
   it('has ten social post templates covering multiple platforms', () => {

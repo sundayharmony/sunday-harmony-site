@@ -147,7 +147,6 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
                   onClick={() => setExpandedId(isExpanded ? null : module.id)}
                   className="flex-1 min-w-0 flex items-start gap-3 text-left"
                 >
-                  <span className="text-2xl">{module.icon}</span>
                   <div className="flex-1 min-w-0">
                     <h3 className="text-base font-bold text-brand-text">{module.title}</h3>
                     <p className="text-xs text-brand-muted mt-1">{module.summary}</p>

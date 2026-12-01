@@ -14,7 +14,6 @@ import {
   leadListWorkflow,
   recordKeepingRequirements,
   bestPractices,
-  comingSoonResources,
   disputeOpsTraining,
   liveTrainingResources,
   closerTrainingComplete,
@@ -64,7 +63,7 @@ export default function TrainingPage() {
           ) : null}
         </div>
         <p className="text-sm text-brand-muted">
-          Everything you need to know to succeed as a Sunday Harmony sales specialist.
+          How Sunday Harmony sells, and how to do the job well.
         </p>
       </div>
 
@@ -99,21 +98,16 @@ export default function TrainingPage() {
                   key={service.name}
                   className="bg-white border border-brand-border rounded-xl p-5 shadow-sm"
                 >
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-2xl">{service.icon}</span>
-                    <h3 className="text-base font-bold text-brand-text">{service.name}</h3>
-                  </div>
+                  <h3 className="font-serif text-lg text-brand-text mb-2">{service.name}</h3>
                   <p className="text-xs text-brand-muted mb-3 leading-relaxed">{service.description}</p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <ul className="space-y-1">
                     {service.keyPoints.map((point) => (
-                      <span
-                        key={point}
-                        className="px-2 py-1 bg-gray-50 border border-gray-200 rounded text-[10px] text-brand-dim"
-                      >
+                      <li key={point} className="flex items-start gap-2 text-xs text-brand-muted">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
                         {point}
-                      </span>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               ))}
             </div>
@@ -125,10 +119,7 @@ export default function TrainingPage() {
               {companyProcess.map((step) => (
                 <div key={step.step} className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
                   <div className="flex items-center gap-3 mb-3">
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                      style={{ backgroundColor: step.color }}
-                    >
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center bg-accent text-brand-text text-sm font-bold">
                       {step.step}
                     </div>
                     <h3 className="text-sm font-bold text-brand-text">{step.title}</h3>
@@ -146,8 +137,8 @@ export default function TrainingPage() {
           <div className="bg-accent-soft border border-accent rounded-xl p-5">
             <div className="text-sm font-bold text-accent mb-2">What We&apos;re Looking For</div>
             <p className="text-sm text-brand-muted leading-relaxed">
-              We&apos;re looking for someone who is self-motivated and capable of managing their own schedule
-              while consistently meeting KPI targets. Click on each quality below to learn more.
+              Someone who runs their own day from the Growth desk, stays calm on the phone, and keeps every lead
+              honest and up to date. Open each quality below to learn more.
             </p>
           </div>
 
@@ -165,7 +156,6 @@ export default function TrainingPage() {
                     onClick={() => setExpandedCard(isExpanded ? null : quality.title)}
                     className="w-full p-4 flex items-start gap-3 text-left"
                   >
-                    <span className="text-2xl">{quality.icon}</span>
                     <div className="flex-1">
                       <h3 className="text-base font-bold text-brand-text">{quality.title}</h3>
                       <p className="text-xs text-brand-muted mt-1">{quality.description}</p>
@@ -177,7 +167,7 @@ export default function TrainingPage() {
                     </span>
                   </button>
                   {isExpanded && (
-                    <div className="px-4 pb-4 border-t border-gray-200 pt-3 ml-11">
+                    <div className="px-4 pb-4 border-t border-gray-200 pt-3">
                       <ul className="space-y-2">
                         {quality.details.map((detail, i) => (
                           <li key={i} className="flex items-start gap-2 text-xs text-brand-muted">
@@ -210,10 +200,7 @@ export default function TrainingPage() {
       {tab === 'workflow' && (
         <div className="space-y-6">
           <div className="bg-accent-soft border border-accent rounded-xl p-5">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-lg">🕐</span>
-              <div className="text-sm font-bold text-accent">Working Hours</div>
-            </div>
+            <div className="text-sm font-bold text-accent mb-2">Working hours</div>
             <p className="text-sm text-brand-muted">
               <strong>{workSchedule.hours}</strong> ({workSchedule.timezone}), {workSchedule.days}
             </p>
@@ -221,15 +208,12 @@ export default function TrainingPage() {
           </div>
 
           <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
-            <h3 className="text-base font-bold text-brand-text mb-3">Lead List Overview</h3>
+            <h3 className="text-base font-bold text-brand-text mb-3">Where your leads come from</h3>
             <p className="text-sm text-brand-muted mb-4">{leadListWorkflow.overview}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {leadListWorkflow.responsibilities.map((item) => (
                 <div key={item.title} className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-lg">{item.icon}</span>
-                    <h4 className="text-sm font-bold text-brand-text">{item.title}</h4>
-                  </div>
+                  <h4 className="text-sm font-bold text-brand-text mb-2">{item.title}</h4>
                   <p className="text-xs text-brand-muted">{item.description}</p>
                 </div>
               ))}
@@ -237,7 +221,7 @@ export default function TrainingPage() {
           </div>
 
           <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
-            <h3 className="text-base font-bold text-brand-text mb-4">Record Keeping Requirements</h3>
+            <h3 className="text-base font-bold text-brand-text mb-4">What to record</h3>
             <div className="space-y-3">
               {recordKeepingRequirements.map((req) => (
                 <div key={req.requirement} className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0 last:pb-0">
@@ -252,7 +236,7 @@ export default function TrainingPage() {
           </div>
 
           <div>
-            <h3 className="text-base font-bold text-brand-text mb-4">Best Practices</h3>
+            <h3 className="text-base font-bold text-brand-text mb-4">Best practices</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {bestPractices.map((practice, i) => (
                 <div key={i} className="bg-white border border-brand-border rounded-xl p-4 shadow-sm">
@@ -343,10 +327,7 @@ export default function TrainingPage() {
             {liveTrainingResources.map((resource) => {
               const card = (
                 <>
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-2xl">{resource.icon}</span>
-                    <h3 className="text-base font-bold text-brand-text">{resource.title}</h3>
-                  </div>
+                  <h3 className="text-base font-bold text-brand-text mb-2">{resource.title}</h3>
                   <p className="text-xs text-brand-muted leading-relaxed">{resource.description}</p>
                 </>
               )
@@ -375,40 +356,17 @@ export default function TrainingPage() {
               onClick={() => setTab('closer-sop')}
               className="bg-white border border-brand-border rounded-xl p-5 shadow-sm hover:border-accent transition-colors text-left"
             >
-              <div className="flex items-center gap-3 mb-3">
-                <span className="text-2xl">🎓</span>
-                <h3 className="text-base font-bold text-brand-text">Interactive Closer SOP</h3>
-              </div>
+              <h3 className="text-base font-bold text-brand-text mb-2">Interactive Closer SOP</h3>
               <p className="text-xs text-brand-muted leading-relaxed">
-                Modules, checkmarks, and the appendix self-check — open the Closer SOP tab.
+                Five modules and the self-check. Open the Closer SOP tab.
               </p>
             </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {comingSoonResources.map((resource) => (
-              <div
-                key={resource.title}
-                className="bg-white border border-brand-border rounded-xl p-5 shadow-sm relative overflow-hidden"
-              >
-                <div className="absolute top-3 right-3">
-                  <span className="px-2 py-1 bg-gray-100 border border-gray-200 rounded text-[10px] font-semibold text-brand-dim">
-                    Coming Soon
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="text-2xl opacity-50">{resource.icon}</span>
-                  <h3 className="text-base font-bold text-brand-dim">{resource.title}</h3>
-                </div>
-                <p className="text-xs text-brand-dim leading-relaxed">{resource.description}</p>
-              </div>
-            ))}
           </div>
 
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-5">
             <div className="text-[10px] font-bold uppercase text-brand-dim mb-2">Need Help Now?</div>
             <p className="text-sm text-brand-muted">
-              Questions on payment processing or a live deal? Start with the Closer SOP and Sales Kit, then ask your manager.
+              Questions on billing or a live deal? Start with the Closer SOP and Sales Kit, then message MC in Messages.
             </p>
           </div>
         </div>

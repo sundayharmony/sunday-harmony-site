@@ -10,220 +10,182 @@ import { DAILY_CALL_TARGET } from '@/lib/marketing-workspace'
 // ══════════ COMPANY OVERVIEW ══════════
 export const companyInfo = {
   name: 'Sunday Harmony',
-  tagline: 'Helping small businesses grow their online presence',
-  mission: 'Sunday Harmony is a full-service marketing agency focused on helping small and local businesses grow their online presence and generate more leads. We partner with business owners who are ready to stop guessing and start growing.',
+  tagline: 'Brand, strategy, and systems.',
+  mission: 'Sunday Harmony Consulting is an online agency. We design the brand, implement the strategy and build the systems a small business runs on, for owners anywhere in the US. Consulting is the public face; credit repair and business funding are separate doors behind the same site.',
 }
 
 export const services = [
   {
-    name: 'Local SEO',
-    icon: '📍',
-    description: 'Improving Google Business Profiles and helping businesses rank in local/"near me" searches.',
-    keyPoints: ['Google Business Profile optimization', 'Local search rankings', 'Citation building', 'Map pack visibility'],
+    name: 'Brand & Story',
+    description: 'Who the business is, what it stands for, and how it looks and sounds, so every touchpoint feels like the same business.',
+    keyPoints: ['Logo design or redesign', 'Colors and type', 'Brand guidelines', 'Business cards and social branding'],
   },
   {
-    name: 'Social Media Management',
-    icon: '📱',
-    description: 'Creating content, scheduling posts, and engaging with customers across platforms.',
-    keyPoints: ['Content creation', 'Post scheduling', 'Community engagement', 'Brand consistency'],
+    name: 'Outreach & Presence',
+    description: 'Showing up where customers already look, with a consistent, intentional presence.',
+    keyPoints: ['Websites that work on a phone', 'Google profile setup and upkeep', 'Social media', 'Reviews'],
   },
   {
-    name: 'Google & Meta Ads',
-    icon: '📊',
-    description: 'Running and optimizing paid advertising campaigns to drive targeted leads.',
-    keyPoints: ['Campaign setup', 'Audience targeting', 'Budget optimization', 'Performance tracking'],
+    name: 'Strategy & Rhythm',
+    description: 'A simple plan and a steady monthly rhythm the owner can actually run.',
+    keyPoints: ['Monthly strategy call and report', 'Campaign graphics', 'Website updates', 'Tracking what brings customers in'],
   },
   {
-    name: 'Review Management',
-    icon: '⭐',
-    description: 'Helping businesses collect and respond to Google and Yelp reviews.',
-    keyPoints: ['Review collection', 'Response management', 'Reputation monitoring', 'Rating improvement'],
-  },
-  {
-    name: 'Email Marketing',
-    icon: '✉️',
-    description: 'Newsletters and automated campaigns to nurture leads and retain customers.',
-    keyPoints: ['Newsletter design', 'Automated sequences', 'List management', 'Campaign analytics'],
-  },
-  {
-    name: 'Physical Marketing',
-    icon: '🖨️',
-    description: 'Business cards, flyers, signage, and direct mail to complement digital efforts.',
-    keyPoints: ['Business cards', 'Flyers & brochures', 'Signage', 'Direct mail campaigns'],
+    name: 'Digital + Physical',
+    description: 'Online and offline under one roof, quoted as Custom Solutions.',
+    keyPoints: ['E-commerce and web apps', 'Print and apparel', 'Vehicle wraps', 'Ads and business systems'],
   },
 ]
 
 export const companyProcess = [
   {
     step: 1,
-    title: 'Free Marketing Audit',
-    description: 'We start with a comprehensive review of the business\'s current online presence, identifying gaps and opportunities.',
-    color: '#3a8bc2',
+    title: 'Free audit',
+    description: 'We check the Google profile, website, branding, social media, marketing and systems, and rank what to fix first. Leads scored 50+ get it by email automatically.',
   },
   {
     step: 2,
-    title: 'Custom Marketing Plan',
-    description: 'Based on the audit, we create a tailored strategy designed specifically for their business goals and budget.',
-    color: '#4a9e7d',
+    title: 'Custom plan',
+    description: 'On the call, we match a package to what the audit found and what the owner told us. No cookie-cutter pitches.',
   },
   {
     step: 3,
-    title: 'Quick Implementation',
-    description: 'We move fast to implement the plan, delivering early wins that demonstrate value within the first 30 days.',
-    color: '#c9a96e',
+    title: 'First things first',
+    description: 'Once they sign and pay, we start with the fixes the audit ranked highest, and show the owner what we did.',
   },
   {
     step: 4,
-    title: 'Ongoing Reporting & Optimization',
-    description: 'Regular performance reports and continuous optimization ensure sustained growth and ROI.',
-    color: '#7b68c9',
+    title: 'Grow together',
+    description: 'Monthly strategy calls, plain-English reports and steady improvement for Marketing Partner clients.',
   },
 ]
 
 // ══════════ ROLE EXPECTATIONS ══════════
 export const roleQualities = [
   {
-    title: 'Self-Motivated',
-    icon: '🎯',
-    description: 'You manage your own schedule and consistently hit KPI targets without needing constant supervision.',
+    title: 'Self-motivated',
+    description: 'You run your own day from the Growth desk and hit the daily call target without being chased.',
     details: [
-      'Set and track your own daily goals',
-      'Stay productive during remote/independent work',
-      'Take initiative to improve your results',
-      'Hold yourself accountable to commitments',
+      `Aim for ${DAILY_CALL_TARGET} calls a day from the Today queue`,
+      'Work the queue from the top: replies, callbacks, offers, quiet emails, then the call list',
+      'Take initiative to improve your opener and your close',
+      'Hold yourself to the follow-ups you set',
     ],
   },
   {
     title: 'Resilient',
-    icon: '💪',
-    description: 'You handle rejection well and remain persistent in a sales-driven environment.',
+    description: 'You hear "no" often and stay calm, kind and consistent.',
     details: [
-      'View "no" as part of the process, not a personal failure',
-      'Maintain positive energy after difficult calls',
-      'Learn from objections to improve your pitch',
-      'Stay consistent even during slow periods',
+      'Treat "no" as part of the process, not a personal failure',
+      'Keep your energy up after hard calls',
+      'Learn from objections; answer them honestly',
+      'Stay steady on slow days',
     ],
   },
   {
     title: 'Organized',
-    icon: '📋',
-    description: 'Strong organizational skills including accurate records and detailed reporting.',
+    description: 'Every call is logged and every lead is in the right stage, so nothing slips.',
     details: [
-      'Maintain accurate call recordings and notes',
-      'Keep the lead list updated in real-time',
-      'Provide detailed activity and performance reports',
-      'Track all prospect interactions systematically',
+      'Log every call outcome on the desk; the next follow-up books itself',
+      'Keep notes on the lead\u2019s file, not on paper',
+      'Move stages honestly, including Inactive',
+      'Fill the handoff fields before a client goes to client relations',
     ],
   },
   {
-    title: 'Results-Driven',
-    icon: '📈',
-    description: 'You focus on outcomes and consistently work toward meeting and exceeding targets.',
+    title: 'Results-driven',
+    description: 'You focus on booked calls, offers and signed agreements, the steps that bring revenue in.',
     details: [
-      'Understand and prioritize KPI metrics',
-      'Continuously seek ways to improve conversion',
-      'Celebrate wins and analyze losses',
-      'Stay focused on revenue-generating activities',
+      'Check your calls and conversations on the desk\u2019s Insights view',
+      'Notice which industries and ICP bands answer and close',
+      'Celebrate wins and look honestly at losses',
+      'Spend your time on calls, not busywork',
     ],
   },
 ]
 
 export const successTraits = [
-  'Comfortable making 30-50+ outreach attempts per day',
-  'Excellent verbal and written communication skills',
-  'Ability to quickly understand client pain points',
+  `Comfortable making ${DAILY_CALL_TARGET} calls a day`,
+  'Clear, friendly, plain-English speaking and writing',
+  'Quick to understand what an owner actually needs',
   'Genuine interest in helping small businesses succeed',
   'Coachable and open to feedback',
-  'Basic understanding of digital marketing concepts',
+  'Honest: never promises results or invents numbers',
 ]
 
 // ══════════ WORK GUIDELINES ══════════
 export const workSchedule = {
-  timezone: 'U.S. Eastern Time (ET)',
+  timezone: 'Eastern Time',
   hours: '10:00 AM – 7:00 PM ET',
   days: 'Monday through Friday',
-  note: 'These hours align with when most small businesses are active and available to take calls.',
+  note: 'These hours match when most small-business owners pick up. Audit emails go out Tuesday to Thursday, so replies tend to come in midweek.',
 }
 
 export const leadListWorkflow = {
-  overview: 'You will work from an actively updated lead list that provides the types of companies we\'re targeting, along with their business and contact information whenever available.',
+  overview: 'You don\u2019t build lists or write cold emails. Leads are found, scored out of 100 against our ideal customer, and sent a free audit automatically. Your list is the Today queue on the Growth desk.',
   responsibilities: [
     {
-      title: 'Identify Prospects',
-      description: 'Use the provided lead list to find qualified businesses that match our target criteria.',
-      icon: '🔍',
+      title: 'Work the queue',
+      description: 'Start at the top of Today: answer replies, make callbacks, close open offers, call the quiet emails, then the call list.',
     },
     {
-      title: 'Contact & Engage',
-      description: 'Reach out via phone, email, or other approved channels to introduce Sunday Harmony\'s services.',
-      icon: '📞',
+      title: 'Call about the audit',
+      description: 'Read the lead\u2019s audit first and open with fix #1. Ask before you pitch.',
     },
     {
-      title: 'Qualify Leads',
-      description: 'Determine if prospects are a good fit based on their needs, budget, and timeline.',
-      icon: '✅',
+      title: 'Book or offer',
+      description: 'Book the free 30-minute call or make the offer. Send the agreement from Sales Kit when they say yes.',
     },
     {
-      title: 'Maintain Records',
-      description: 'Keep all contact information and interaction notes accurate and up to date.',
-      icon: '📝',
+      title: 'Log everything',
+      description: 'Log each call outcome and keep the stage honest. The desk books the next follow-up for you.',
     },
   ],
 }
 
 export const recordKeepingRequirements = [
   {
-    requirement: 'Call Recordings',
-    description: 'Maintain accurate recordings of all sales calls for quality assurance and training purposes.',
+    requirement: 'Call outcomes',
+    description: 'Log every call on the Growth desk: No answer, Left voicemail, Talked, Call back later, Not interested or Wrong number.',
   },
   {
-    requirement: 'Activity Logs',
-    description: 'Document all outreach attempts including calls, emails, and follow-ups with timestamps.',
+    requirement: 'Notes',
+    description: 'Add a short note to the lead\u2019s file after any real conversation: what they need, who decides, what you offered.',
   },
   {
-    requirement: 'Lead Status Updates',
+    requirement: 'Stages',
     description: 'Log every call on the Growth desk; the stage moves with it (Uncontacted, Emailed, Contacted, Offer made, Active client, Inactive).',
   },
   {
-    requirement: 'Performance Reports',
-    description: 'Provide detailed weekly reports on activities, conversions, and pipeline status.',
+    requirement: 'Handoff fields',
+    description: 'Before client relations takes over: services, scope, deliverables, deadline, promises, expectations, agreement signed and payment status.',
   },
 ]
 
 export const bestPractices = [
   {
-    title: 'Research Before Calling',
-    tip: 'Spend 2-3 minutes reviewing the business\'s online presence before each call. Note specific observations to personalize your pitch.',
+    title: 'Read the audit first',
+    tip: 'Every lead has a free audit. Read its "Fix these first" list before you dial, so your opener is specific.',
   },
   {
-    title: 'Lead with Value',
-    tip: 'Focus on how Sunday Harmony can solve their specific problems, not just listing our services.',
+    title: 'Lead with fix #1',
+    tip: 'Open with the most important thing the audit found, not a list of services.',
   },
   {
-    title: 'Ask Questions',
-    tip: 'The best salespeople listen more than they talk. Ask about their challenges and goals.',
+    title: 'Ask before you pitch',
+    tip: 'Ask where customers come from, what a good month looks like, and who decides. Listen more than you talk.',
   },
   {
-    title: 'Follow Up Consistently',
-    tip: 'Most sales require 5-7 touchpoints. Create a follow-up schedule and stick to it.',
+    title: 'Follow up on time',
+    tip: 'Logging a call books the next follow-up. When it shows up on Today, make that call first.',
   },
   {
-    title: 'Handle Objections Gracefully',
-    tip: 'Acknowledge concerns, ask clarifying questions, and address them with relevant benefits.',
-  },
-]
-
-// ══════════ RESOURCES (Coming Soon) ══════════
-export const comingSoonResources = [
-  {
-    title: 'Payment Processing',
-    description: 'Step-by-step guide on how to process client payments through the website.',
-    icon: '💳',
+    title: 'Answer objections honestly',
+    tip: 'Acknowledge the concern, ask one clarifying question, and answer with what the audit found. Never promise results.',
   },
   {
-    title: 'Website Navigation',
-    description: 'Complete walkthrough of the admin dashboard and client management features.',
-    icon: '🖥️',
+    title: 'No prices in email',
+    tip: 'If they ask by email, book the call. Give the number on the phone with the audit in front of you.',
   },
 ]
 
@@ -273,7 +235,6 @@ export type CloserSopLink = {
 export type CloserSopModule = {
   id: string
   title: string
-  icon: string
   sopSections: string
   summary: string
   bullets: string[]
@@ -318,7 +279,6 @@ export const closerSopModules: CloserSopModule[] = [
   {
     id: 'growth-desk',
     title: 'Your day on the Growth desk',
-    icon: '🖥️',
     sopSections: '01, 06, 07',
     summary: `Start every day on the Growth desk (Marketing → Today). Work the queue from the top and aim for ${DAILY_CALL_TARGET} calls.`,
     bullets: [
@@ -338,7 +298,6 @@ export const closerSopModules: CloserSopModule[] = [
   {
     id: 'icp-score',
     title: 'ICP score & who to call',
-    icon: '📈',
     sopSections: '05',
     summary: 'Every lead is scored out of 100 against our ideal customer. The score decides who gets called, who gets email only, and who we leave alone.',
     bullets: [
@@ -356,7 +315,6 @@ export const closerSopModules: CloserSopModule[] = [
   {
     id: 'audit-sequence',
     title: 'The free audit sends itself',
-    icon: '✉️',
     sopSections: '03, 08',
     summary: 'Leads scored 50+ with an email get a free online audit from sales@ automatically. You do not write or send cold emails.',
     bullets: [
@@ -375,7 +333,6 @@ export const closerSopModules: CloserSopModule[] = [
   {
     id: 'packages-pitching',
     title: 'Packages & pitching',
-    icon: '✦',
     sopSections: '04',
     summary: 'Sell the fix the audit found, not a laundry list. Prices come up on the call, never in email.',
     bullets: [
@@ -395,7 +352,6 @@ export const closerSopModules: CloserSopModule[] = [
   {
     id: 'call-to-agreement',
     title: 'Call → offer → agreement → handoff',
-    icon: '📝',
     sopSections: '05, 09, 10',
     summary: 'Open with the audit, ask before you pitch, make one clear offer, then get the agreement signed and the client handed off.',
     bullets: [
@@ -510,27 +466,23 @@ export const liveTrainingResources: Array<{
   title: string
   description: string
   href: string
-  icon: string
   external?: boolean
 }> = [
   {
     title: 'Closer Training Manual',
     description: 'Full PDF: the Growth desk, ICP score, the automatic free audit, call scripts, packages, and the close.',
     href: CLOSER_TRAINING_PDF_PATH,
-    icon: '📘',
     external: true,
   },
   {
     title: 'Sales Kit Materials',
-    description: 'Download the training manual next to the presentation, proposal, agreement, and outreach PDFs.',
+    description: 'Call scripts, reply templates, agreements, and the presentation, proposal and email playbook PDFs.',
     href: '/admin/sales-kit',
-    icon: '💼',
   },
   {
     title: 'Pipeline board',
     description: 'Every lead by stage, with its ICP score and audit.',
     href: '/admin/marketing?view=pipeline',
-    icon: '📈',
   },
 ]
 
