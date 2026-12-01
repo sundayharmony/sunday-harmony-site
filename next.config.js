@@ -60,6 +60,9 @@ const nextConfig = {
     '/api/admin/outreach': OUTREACH_PRESENTATION_PDF,
     '/api/internal/outreach-dispatch': OUTREACH_PRESENTATION_PDF,
     '/audit/[token]/pdf': ['./src/assets/fonts/*.woff', './public/logo-white.png'],
+    // Credit progress report PDF: brand fonts + white logo (src/lib/credit-repair-progress-pdf.ts).
+    '/api/admin/dispute-letters/[id]/progress/pdf': ['./src/assets/fonts/*.woff', './public/logo-white.png'],
+    '/api/admin/credit-funding/[id]/send-progress-pdf': ['./src/assets/fonts/*.woff', './public/logo-white.png'],
   },
   serverExternalPackages: [
     'pdfkit',

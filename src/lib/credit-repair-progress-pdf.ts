@@ -1,4 +1,7 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import PDFDocument from 'pdfkit'
+import { OUTREACH_MAILING_ADDRESS } from '@/lib/outreach/constants'
 import {
   buildAllBureauProgress,
   formatProgressDate,
@@ -14,21 +17,28 @@ import type {
 } from '@/lib/dispute-letters/types'
 import { BUREAU_LABELS } from '@/lib/dispute-letters/types'
 
+// Brand (design-rules.md, same as the approved audit PDF): cream pages, paper cards, warm
+// hairlines, ink bands, gold accents. Key names kept so the layout code reads the same.
 const COLORS = {
-  text: '#0a0a0a',
-  muted: '#5c5c5c',
-  dim: '#8a8a8a',
+  text: '#1b1a17',
+  muted: '#5d5a55',
+  dim: '#8a857d',
   accent: '#b8943f',
-  border: '#e5e2dc',
-  softBg: '#faf9f7',
-  cardBg: '#f7f6f3',
-  white: '#ffffff',
-  emerald: '#047857',
-  emeraldSoft: '#ecfdf5',
-  red: '#991b1b',
-  redSoft: '#fef2f2',
-  amber: '#92400e',
-  amberSoft: '#fffbeb',
+  goldText: '#7f6427',
+  border: '#e6dbc6',
+  softBg: '#fffdf8',
+  cardBg: '#fffdf8',
+  white: '#fffdf8',
+  cream: '#fbf7f0',
+  ink: '#1b1a17',
+  onInk: '#fbf7f0',
+  onInkMuted: '#cfc4b0',
+  emerald: '#2f5d2a',
+  emeraldSoft: '#e7efe3',
+  red: '#8a3b22',
+  redSoft: '#f6e3dc',
+  amber: '#7f6427',
+  amberSoft: '#f3ead6',
 }
 
 const BUREAU_ORDER: BureauCode[] = ['TUC', 'EXP', 'EQF']
@@ -59,12 +69,14 @@ export function parseCreditRepairCompareMode(value: unknown): CreditRepairCompar
 type Doc = PDFKit.PDFDocument
 
 const PAGE_MARGINS = { top: 26, bottom: 26, left: 56, right: 56 }
-const CARD_RADIUS = 8
-const CARD_PAD = 5
+const CARD_RADIUS = 12
+const CARD_PAD = 9
+/** Side padding inside account cards (rounded corners need more room than top/bottom). */
+const CARD_PAD_X = 14
 const ACCOUNT_CARD_GAP = 6
 /** Horizontal gutter between account cards when they are laid out in columns. */
 const CARD_COLUMN_GAP = 10
-const TITLE_ROW_H = 10
+const TITLE_ROW_H = 15
 /** Field rows keep the same footprint: taller gap, shorter text block. */
 const FIELD_TEXT_H = 10
 const FIELD_ROW_GAP = 5
@@ -145,31 +157,49 @@ function startBureauPage(doc: Doc) {
   doc.y = doc.page.margins.top
 }
 
-function drawFooter(doc: Doc, pageNumber: number) {
-  const savedX = doc.x
-  const savedY = doc.y
+const PHONE = '(609) 400-4459'
+
+function drawFooter(doc: Doc, pageNumber: number, pageCount: number) {
   const savedBottom = doc.page.margins.bottom
   doc.page.margins.bottom = 0
   try {
-    doc
-      .font('Helvetica')
-      .fontSize(8)
-      .fillColor(COLORS.dim)
-      .text(
-        safe(`Page ${pageNumber}  -  Credit Progress Report  -  Sunday Harmony`),
-        doc.page.margins.left,
-        doc.page.height - 18,
-        {
-          width: contentWidth(doc),
-          align: 'center',
-          lineBreak: false,
-        }
-      )
+    const left = doc.page.margins.left
+    const width = contentWidth(doc)
+    const y = doc.page.height - 17
+    doc.save().moveTo(left, y - 6).lineTo(left + width, y - 6).lineWidth(0.5).strokeColor(COLORS.border).stroke().restore()
+    doc.font('sans').fontSize(6.5).fillColor(COLORS.dim)
+    doc.text(
+      safe(`Sunday Harmony Consulting  ·  sundayharmony.com  ·  ${PHONE}  ·  ${OUTREACH_MAILING_ADDRESS}`),
+      left,
+      y,
+      { width: width - 50, lineBreak: false }
+    )
+    doc.text(`${pageNumber} / ${pageCount}`, left + width - 50, y, { width: 50, align: 'right', lineBreak: false })
   } finally {
     doc.page.margins.bottom = savedBottom
-    doc.x = savedX
-    doc.y = savedY
   }
+}
+
+function registerFonts(doc: Doc) {
+  const dir = path.join(process.cwd(), 'src', 'assets', 'fonts')
+  const fonts: Array<[string, string, string]> = [
+    ['serif', 'fraunces-latin-600-normal.woff', 'Times-Bold'],
+    ['sans', 'montserrat-latin-400-normal.woff', 'Helvetica'],
+    ['sans-semi', 'montserrat-latin-600-normal.woff', 'Helvetica-Bold'],
+    ['sans-bold', 'montserrat-latin-700-normal.woff', 'Helvetica-Bold'],
+  ]
+  for (const [name, file, fallback] of fonts) {
+    const full = path.join(dir, file)
+    try {
+      doc.registerFont(name, existsSync(full) ? full : fallback)
+    } catch {
+      doc.registerFont(name, fallback)
+    }
+  }
+}
+
+function paintPage(doc: Doc) {
+  doc.save().rect(0, 0, doc.page.width, doc.page.height).fill(COLORS.cream).restore()
 }
 
 /** Vector arrow (Helvetica has no reliable Unicode arrow glyph). */
@@ -189,7 +219,7 @@ function directionColor(direction: string): string {
 }
 
 function drawMutedCaption(doc: Doc, text: string) {
-  doc.font('Helvetica').fontSize(9).fillColor(COLORS.dim).text(safe(text), { lineGap: 4 })
+  doc.font('sans').fontSize(9).fillColor(COLORS.dim).text(safe(text), { lineGap: 4 })
 }
 
 /* ------------------------------------------------------------------ *
@@ -448,13 +478,16 @@ function textBlock(
     gapGrow?: number
     gapGrowMax?: number
     keepWithNext?: boolean
+    /** Small uppercase gold label with letter spacing (brand "label" style). */
+    label?: boolean
   } = {}
 ): SectionBlock {
-  const font = opts.font || 'Helvetica'
-  const size = opts.size ?? 9
-  const color = opts.color || COLORS.text
+  const font = opts.label ? 'sans-bold' : opts.font || 'sans'
+  const size = opts.label ? 7.5 : opts.size ?? 9
+  const color = opts.label ? COLORS.goldText : opts.color || COLORS.text
   const height = lineHeightOf(doc, font, size)
-  const value = safe(text)
+  const value = opts.label ? safe(text).toUpperCase() : safe(text)
+  const spacing = opts.label ? 1.6 : 0
   return block({
     height,
     gap: opts.gap ?? 0,
@@ -463,7 +496,11 @@ function textBlock(
     keepWithNext: opts.keepWithNext,
     draw: (y) => {
       doc.font(font).fontSize(size).fillColor(color)
-      doc.text(value, doc.page.margins.left, y, { width: contentWidth(doc), lineBreak: false })
+      doc.text(value, doc.page.margins.left, y, {
+        width: contentWidth(doc),
+        lineBreak: false,
+        characterSpacing: spacing,
+      })
     },
   })
 }
@@ -477,13 +514,13 @@ function paragraphBlock(
   const lineGap = opts.lineGap ?? 4
   const color = opts.color || COLORS.dim
   const value = safe(text)
-  doc.font('Helvetica').fontSize(size)
+  doc.font('sans').fontSize(size)
   const height = doc.heightOfString(value, { width: contentWidth(doc), lineGap })
   return block({
     height,
     gap: opts.gap ?? 0,
     draw: (y) => {
-      doc.font('Helvetica').fontSize(size).fillColor(color)
+      doc.font('sans').fontSize(size).fillColor(color)
       doc.text(value, doc.page.margins.left, y, { width: contentWidth(doc), lineGap })
     },
   })
@@ -501,14 +538,11 @@ function reportRangeBlock(
     .map((n) => truncateFilename(n!))
     .filter((n, i, all) => all.indexOf(n) === i)
 
-  const lines: { text: string; size: number }[] = [
-    { text: `Before: ${fromLabel}`, size: 9 },
-    { text: `After: ${toLabel}`, size: 9 },
-  ]
+  const lines: { text: string; size: number }[] = [{ text: `${fromLabel}  to  ${toLabel}`, size: 9.5 }]
   if (files.length) lines.push({ text: files.join('   /   '), size: 8 })
 
   const rowGap = 3.5
-  const heights = lines.map((line) => lineHeightOf(doc, 'Helvetica', line.size))
+  const heights = lines.map((line) => lineHeightOf(doc, 'sans', line.size))
   const height = heights.reduce((sum, h) => sum + h, 0) + rowGap * (lines.length - 1)
 
   return block({
@@ -519,7 +553,7 @@ function reportRangeBlock(
     draw: (y) => {
       let cursor = y
       lines.forEach((line, index) => {
-        doc.font('Helvetica').fontSize(line.size).fillColor(COLORS.dim)
+        doc.font(index === 0 ? 'sans-semi' : 'sans').fontSize(line.size).fillColor(index === 0 ? COLORS.muted : COLORS.dim)
         doc.text(safe(line.text), doc.page.margins.left, cursor, {
           width: contentWidth(doc),
           lineBreak: false,
@@ -547,7 +581,7 @@ function scoreHeroBlock(
     draw: (y, height) => {
       const boxW = contentWidth(doc)
       const left = doc.page.margins.left
-      doc.roundedRect(left, y, boxW, height, CARD_RADIUS).fill(COLORS.softBg)
+      doc.roundedRect(left, y, boxW, height, 18).fill(COLORS.ink)
 
       const col1 = left + 18
       const col2 = left + boxW * 0.38
@@ -555,20 +589,25 @@ function scoreHeroBlock(
       const labelY = y + Math.max(8, (height - 44) / 2)
       const scoreY = labelY + 18
 
-      doc.fillColor(COLORS.dim).font('Helvetica').fontSize(8.5)
-      doc.text('Before', col1, labelY, { lineBreak: false })
-      doc.text('After', col2, labelY, { lineBreak: false })
-      if (scoreDelta != null) doc.text('Change', col3, labelY, { lineBreak: false })
+      doc.fillColor(COLORS.accent).font('sans-bold').fontSize(7)
+      const labelOpts = { lineBreak: false, characterSpacing: 1.4 }
+      doc.text('BEFORE', col1, labelY, labelOpts)
+      doc.text('AFTER', col2, labelY, labelOpts)
+      if (scoreDelta != null) doc.text('CHANGE', col3, labelY, labelOpts)
 
-      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(26)
+      doc.fillColor(COLORS.onInk).font('serif').fontSize(28)
       doc.text(fromScore != null ? String(fromScore) : '-', col1, scoreY, { lineBreak: false })
       doc.text(toScore != null ? String(toScore) : '-', col2, scoreY, { lineBreak: false })
 
-      drawArrow(doc, col1 + 48, scoreY + 9, col2 - 10, COLORS.accent)
+      const fromW = doc.widthOfString(fromScore != null ? String(fromScore) : '-')
+      drawArrow(doc, col1 + fromW + 12, scoreY + 12, col2 - 14, COLORS.accent)
 
       if (scoreDelta != null) {
         const label = scoreDelta > 0 ? `+${scoreDelta}` : String(scoreDelta)
-        doc.fillColor(scoreColor).font('Helvetica-Bold').fontSize(20)
+        // On ink: gold for gains, soft rust for drops, cream when flat.
+        const onInk = scoreDelta > 0 ? COLORS.accent : scoreDelta < 0 ? '#e0a089' : COLORS.onInk
+        void scoreColor
+        doc.fillColor(onInk).font('serif').fontSize(22)
         doc.text(safe(`${label} pts`), col3, scoreY + 1, { lineBreak: false })
       }
     },
@@ -599,14 +638,14 @@ function metricPillsBlock(doc: Doc, deltas: CreditProgressDelta[]): SectionBlock
         const row = Math.floor(i / cols)
         const x = doc.page.margins.left + col * (pillW + pillGap)
         const pillY = y + row * (pillH + PILL_ROW_GAP)
-        doc.roundedRect(x, pillY, pillW, pillH, 6).fill(COLORS.cardBg)
+        doc.roundedRect(x, pillY, pillW, pillH, 10).fillAndStroke(COLORS.cardBg, COLORS.border)
         const labelY = pillY + Math.max(4, (pillH - 22) / 2)
-        doc.font('Helvetica').fontSize(7.5).fillColor(COLORS.dim)
+        doc.font('sans').fontSize(7.5).fillColor(COLORS.dim)
         doc.text(fitText(doc, d.label, pillW - 16), x + 8, labelY, {
           width: pillW - 16,
           lineBreak: false,
         })
-        doc.font('Helvetica-Bold').fontSize(9.5).fillColor(COLORS.text)
+        doc.font('sans-semi').fontSize(9.5).fillColor(COLORS.text)
         const valueY = labelY + 12
         doc.text(formatDeltaValue(d.from), x + 8, valueY, {
           width: pillW * 0.38,
@@ -655,7 +694,7 @@ export function planAccountCardRows(heights: number[], columns: number): number[
  * play, so narrow cards spend their width on values instead of blank gutter.
  */
 function fieldLabelWidth(doc: Doc, cards: TradelineFieldChange[], innerWidth: number): number {
-  doc.font('Helvetica').fontSize(7.5)
+  doc.font('sans').fontSize(7.5)
   let widest = 0
   for (const card of cards) {
     for (const field of card.fields) {
@@ -680,18 +719,18 @@ function drawFieldRow(
   const valueW = (width - labelW - arrowW - gap * 2) / 2
   const valueSize = narrow ? 8 : 8.5
 
-  doc.font('Helvetica').fontSize(7.5).fillColor(COLORS.dim)
+  doc.font('sans').fontSize(7.5).fillColor(COLORS.dim)
   doc.text(fitText(doc, field.label, labelW), x, y, { width: labelW, lineBreak: false })
 
   const fromX = x + labelW
-  doc.font('Helvetica').fontSize(valueSize).fillColor(COLORS.muted)
+  doc.font('sans').fontSize(valueSize).fillColor(COLORS.muted)
   doc.text(fitText(doc, field.from, valueW), fromX, y, { width: valueW, lineBreak: false })
 
   const arrowX = fromX + valueW + gap
   drawArrow(doc, arrowX, y + 3.5, arrowX + arrowW, COLORS.border)
 
   const toX = arrowX + arrowW + gap
-  doc.font('Helvetica').fontSize(valueSize).fillColor(directionColor(field.direction))
+  doc.font('sans').fontSize(valueSize).fillColor(directionColor(field.direction))
   doc.text(fitText(doc, field.to, valueW), toX, y, { width: valueW, lineBreak: false })
 }
 
@@ -706,17 +745,17 @@ function drawAccountCard(
 ) {
   doc.roundedRect(x, y, width, height, CARD_RADIUS).fillAndStroke(COLORS.white, COLORS.border)
 
-  const innerW = width - CARD_PAD * 2
-  doc.font('Helvetica-Bold').fontSize(9.5).fillColor(COLORS.text)
+  const innerW = width - CARD_PAD_X * 2
+  doc.font('sans-semi').fontSize(9.5).fillColor(COLORS.text)
   const maskLabel = formatAccountMaskForPdf(card.accountMask)
   const maskW = maskLabel ? doc.widthOfString(`  ${maskLabel}`) : 0
   const creditor = fitText(doc, card.creditor, innerW - maskW)
   const title = maskLabel ? `${creditor}  ${maskLabel}` : creditor
-  doc.text(title, x + CARD_PAD, y + CARD_PAD, { width: innerW, lineBreak: false })
+  doc.text(title, x + CARD_PAD_X, y + CARD_PAD, { width: innerW, lineBreak: false })
 
   let rowY = y + CARD_PAD + TITLE_ROW_H
   for (const field of card.fields) {
-    drawFieldRow(doc, x + CARD_PAD, rowY, innerW, labelW, field)
+    drawFieldRow(doc, x + CARD_PAD_X, rowY, innerW, labelW, field)
     rowY += FIELD_ROW_H
   }
 }
@@ -729,7 +768,7 @@ function accountCardBlocks(
   const heights = cards.map((card) => accountCardHeight(card.fields.length))
   const rows = planAccountCardRows(heights, columns)
   const cardW = (contentWidth(doc) - CARD_COLUMN_GAP * (columns - 1)) / columns
-  const labelW = fieldLabelWidth(doc, cards, cardW - CARD_PAD * 2)
+  const labelW = fieldLabelWidth(doc, cards, cardW - CARD_PAD_X * 2)
 
   return rows.map((row) =>
     block({
@@ -756,9 +795,7 @@ function simpleListBlocks(
   if (!items.length) return []
   const blocks: SectionBlock[] = [
     textBlock(doc, title, {
-      font: 'Helvetica-Bold',
-      size: 11,
-      color: COLORS.text,
+      label: true,
       gap: 5,
       gapGrow: 0.2,
       gapGrowMax: 6,
@@ -844,8 +881,8 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
 
   blocks.push(
     textBlock(doc, data.label, {
-      font: 'Helvetica-Bold',
-      size: 18,
+      font: 'serif',
+      size: 24,
       color: COLORS.text,
       gap: 7,
       gapGrow: 0.35,
@@ -881,8 +918,7 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
   if (pills) {
     blocks.push(
       textBlock(doc, 'Profile summary', {
-        font: 'Helvetica-Bold',
-        size: 11,
+        label: true,
         gap: 6,
         gapGrow: 0.2,
         gapGrowMax: 6,
@@ -894,8 +930,7 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
 
   blocks.push(
     textBlock(doc, 'Account changes', {
-      font: 'Helvetica-Bold',
-      size: 11,
+        label: true,
       gap: 6,
       gapGrow: 0.2,
       gapGrowMax: 6,
@@ -918,9 +953,9 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
     if (diff.changed.length > 0) {
       blocks.push(
         textBlock(doc, 'Updated', {
-          font: 'Helvetica-Bold',
-          size: 10,
-          color: COLORS.muted,
+          font: 'serif',
+          size: 12,
+          color: COLORS.text,
           gap: 5,
           keepWithNext: true,
         })
@@ -947,7 +982,8 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
     blocks.push(
       paragraphBlock(
         doc,
-        'Educational progress tracking only. Not a credit score, funding decision, or legal advice.'
+        'Educational progress tracking only. Not a credit score, funding decision, or legal advice. ' +
+          'Results vary; no score change or removal is guaranteed.'
       )
     )
   }
@@ -974,6 +1010,7 @@ export function buildCreditRepairProgressPdfBuffer(
     const doc = new PDFDocument({
       size: 'LETTER',
       margins: PAGE_MARGINS,
+      bufferPages: true,
       info: {
         Title: 'Credit Progress Report',
         Author: 'Sunday Harmony',
@@ -986,47 +1023,26 @@ export function buildCreditRepairProgressPdfBuffer(
     doc.on('end', () => resolve(Buffer.concat(chunks)))
     doc.on('error', reject)
 
-    let pageNumber = 1
-    doc.on('pageAdded', () => {
-      pageNumber += 1
-      drawFooter(doc, pageNumber)
-    })
-    drawFooter(doc, pageNumber)
-
-    const client = displayClientName(input.clientName, 'Client')
-    const compareLabel =
-      input.compareMode === 'previous' ? 'Previous report to current' : 'First report to current'
-    const generated = safe(formatProgressDate(input.generatedAt || new Date().toISOString()))
-
-    doc.font('Helvetica-Bold').fontSize(22).fillColor(COLORS.text).text('Sunday Harmony')
-    doc.moveDown(0.4)
-    doc.font('Helvetica-Bold').fontSize(17).fillColor(COLORS.accent).text('Credit Progress Report')
-    doc.moveDown(0.55)
-    doc.font('Helvetica').fontSize(11).fillColor(COLORS.muted)
-    doc.text(safe(`Prepared for ${client}`), { lineGap: 5 })
-    doc.text(safe(`Comparison: ${compareLabel}`), { lineGap: 5 })
-    doc.text(safe(`Generated ${generated}`), { lineGap: 5 })
-    doc.moveDown(0.75)
-    doc
-      .moveTo(doc.page.margins.left, doc.y)
-      .lineTo(doc.page.margins.left + contentWidth(doc), doc.y)
-      .strokeColor(COLORS.border)
-      .stroke()
-    doc.moveDown(0.85)
-    drawMutedCaption(
-      doc,
-      'Each following page compares one bureau from the earliest report on file to the latest report for that bureau.'
-    )
-    doc.moveDown(1)
+    registerFonts(doc)
+    paintPage(doc)
+    doc.on('pageAdded', () => paintPage(doc))
+    const finish = () => {
+      const range = doc.bufferedPageRange()
+      for (let i = 0; i < range.count; i += 1) {
+        doc.switchToPage(range.start + i)
+        drawFooter(doc, i + 1, range.count)
+      }
+      doc.end()
+    }
 
     const bureaus = BUREAU_ORDER.filter((b) => {
       const report = input.progressByBureau[b]
       return report && report.readyCount >= 2 && report.current && report.baseline
     })
+    drawCover(doc, input, bureaus)
 
     if (bureaus.length === 0) {
-      doc.font('Helvetica').fontSize(11).fillColor(COLORS.text).text('No comparable bureau reports are available yet.')
-      doc.end()
+      finish()
       return
     }
 
@@ -1071,8 +1087,154 @@ export function buildCreditRepairProgressPdfBuffer(
       renderSection(doc, blocks)
     }
 
-    doc.end()
+    finish()
   })
+}
+
+/* ------------------------------------------------------------------ *
+ * Cover: ink band (logo, date, client, points dial), one tile per bureau,
+ * what changed at a glance, and who to call.
+ * ------------------------------------------------------------------ */
+
+type CoverBureau = {
+  label: string
+  from: number | null
+  to: number | null
+  removed: number
+  improved: number
+  added: number
+}
+
+function coverBureaus(input: CreditRepairProgressPdfInput, bureaus: BureauCode[]): CoverBureau[] {
+  return bureaus.map((bureau) => {
+    const report = input.progressByBureau[bureau]!
+    const diff = activeAccountDiff(report, input.compareMode)
+    return {
+      label: BUREAU_LABELS[bureau],
+      from: scoreForBureau(report, 'from', input.compareMode),
+      to: scoreForBureau(report, 'to', input.compareMode),
+      removed: diff?.removed.length || 0,
+      improved: diff?.changed.filter((c) => c.fields.some((f) => f.direction === 'improved')).length || 0,
+      added: diff?.added.length || 0,
+    }
+  })
+}
+
+function drawCover(doc: Doc, input: CreditRepairProgressPdfInput, bureaus: BureauCode[]) {
+  const W = doc.page.width
+  const left = doc.page.margins.left
+  const width = contentWidth(doc)
+  const client = displayClientName(input.clientName, 'Client')
+  const generated = safe(formatProgressDate(input.generatedAt || new Date().toISOString()))
+  const compareLabel =
+    input.compareMode === 'previous' ? 'Your previous report compared with your latest' : 'Your first report compared with your latest'
+  const rows = coverBureaus(input, bureaus)
+  const deltas = rows.filter((r) => r.from != null && r.to != null).map((r) => r.to! - r.from!)
+  const avg = deltas.length ? Math.round(deltas.reduce((a, b) => a + b, 0) / deltas.length) : null
+
+  // Ink band
+  const bandH = 250
+  doc.save().rect(0, 0, W, bandH).fill(COLORS.ink).restore()
+  const logo = path.join(process.cwd(), 'public', 'logo-white.png')
+  if (existsSync(logo)) doc.image(logo, left - 6, 28, { width: 78 })
+  doc.font('sans-bold').fontSize(7.5).fillColor(COLORS.accent)
+    .text(`CREDIT PROGRESS REPORT  ·  ${generated.toUpperCase()}`, left, 92, { characterSpacing: 1.6, lineBreak: false })
+  doc.font('serif').fontSize(30).fillColor(COLORS.onInk).text(safe(client), left, 110, { width: width - 170, lineGap: -2 })
+  doc.font('sans').fontSize(10).fillColor(COLORS.onInkMuted)
+    .text(compareLabel + '.', left, Math.max(doc.y + 8, 168), { width: width - 180, lineGap: 1.5 })
+
+  // Dial: average points change across bureaus (a full ring = +100).
+  const cx = left + width - 62
+  const cy = 128
+  const r = 52
+  doc.save().lineWidth(9).strokeColor('#3a3833').circle(cx, cy, r).stroke().restore()
+  if (avg != null && avg !== 0) {
+    const start = -Math.PI / 2
+    const end = start + (2 * Math.PI * Math.min(Math.abs(avg), 99.5)) / 100
+    doc.save().lineWidth(9).lineCap('round').strokeColor(avg > 0 ? COLORS.accent : '#e0a089')
+    doc.moveTo(cx + r * Math.cos(start), cy + r * Math.sin(start))
+    for (let i = 1; i <= 60; i += 1) {
+      const a = start + ((end - start) * i) / 60
+      doc.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a))
+    }
+    doc.stroke().restore()
+  }
+  const big = avg == null ? '-' : avg > 0 ? `+${avg}` : String(avg)
+  doc.font('serif').fontSize(30).fillColor(COLORS.onInk).text(big, cx - 50, cy - 21, { width: 100, align: 'center', lineBreak: false })
+  doc.font('sans-semi').fontSize(6.5).fillColor(COLORS.onInkMuted)
+    .text(deltas.length > 1 ? 'AVG POINTS' : 'POINTS', cx - 45, cy + 15, { width: 90, align: 'center', characterSpacing: 0.8, lineBreak: false })
+    .text('CHANGE', cx - 45, cy + 24, { width: 90, align: 'center', characterSpacing: 0.8, lineBreak: false })
+
+  let y = bandH + 28
+  const label = (text: string, x = left) => {
+    doc.font('sans-bold').fontSize(7.5).fillColor(COLORS.goldText).text(text.toUpperCase(), x, y, { characterSpacing: 1.6, lineBreak: false })
+    y += 16
+  }
+
+  if (!rows.length) {
+    doc.font('sans').fontSize(11).fillColor(COLORS.text).text('No comparable bureau reports are available yet.', left, y, { width })
+    return
+  }
+
+  // One tile per bureau
+  label('Scores by bureau')
+  const gap = 12
+  const cols = rows.length
+  const tw = (width - gap * (cols - 1)) / cols
+  const th = 96
+  rows.forEach((row, i) => {
+    const x = left + i * (tw + gap)
+    doc.save().roundedRect(x, y, tw, th, 16).fillAndStroke(COLORS.cardBg, COLORS.border).restore()
+    doc.font('sans-semi').fontSize(9).fillColor(COLORS.muted).text(row.label, x + 16, y + 14, { width: tw - 32, lineBreak: false })
+    const from = row.from == null ? '-' : String(row.from)
+    const to = row.to == null ? '-' : String(row.to)
+    doc.font('serif').fontSize(13).fillColor(COLORS.dim).text(from, x + 16, y + 36, { lineBreak: false })
+    const fromW = doc.widthOfString(from)
+    drawArrow(doc, x + 22 + fromW, y + 44, x + 42 + fromW, COLORS.accent)
+    doc.font('serif').fontSize(26).fillColor(COLORS.text).text(to, x + 48 + fromW, y + 28, { lineBreak: false })
+    const delta = row.from != null && row.to != null ? row.to - row.from : null
+    const word = delta == null ? 'No score' : delta > 0 ? `Up ${delta} points` : delta < 0 ? `Down ${-delta} points` : 'No change'
+    const fg = delta == null || delta === 0 ? COLORS.dim : delta > 0 ? COLORS.emerald : COLORS.red
+    const bg = delta == null || delta === 0 ? '#ece6da' : delta > 0 ? COLORS.emeraldSoft : COLORS.redSoft
+    doc.font('sans-bold').fontSize(8)
+    const pw = doc.widthOfString(word) + 18
+    doc.save().roundedRect(x + 16, y + th - 30, pw, 18, 9).fill(bg).restore()
+    doc.fillColor(fg).text(word, x + 16, y + th - 25, { width: pw, align: 'center', lineBreak: false })
+  })
+  y += th + 26
+
+  // What changed at a glance
+  const removed = rows.reduce((n, r) => n + r.removed, 0)
+  const improved = rows.reduce((n, r) => n + r.improved, 0)
+  const added = rows.reduce((n, r) => n + r.added, 0)
+  const lines = [
+    removed ? `${removed} item${removed === 1 ? '' : 's'} removed from your reports` : '',
+    improved ? `${improved} account${improved === 1 ? '' : 's'} now reporting better` : '',
+    added ? `${added} new item${added === 1 ? '' : 's'} showing (see each bureau page)` : '',
+  ].filter(Boolean)
+  if (!lines.length) lines.push('No account changes yet between these reports.')
+  const boxH = 34 + lines.length * 20 + 10
+  doc.save().roundedRect(left, y, width, boxH, 16).fill(COLORS.cardBg).restore()
+  doc.save().roundedRect(left, y, 4, boxH, 2).fill(COLORS.accent).restore()
+  const boxTop = y
+  y += 16
+  label('At a glance', left + 20)
+  lines.forEach((line, i) => {
+    doc.save().circle(left + 26, y + 5, 3).fill(i === 2 && added ? COLORS.amber : COLORS.emerald).restore()
+    doc.font('sans').fontSize(10.5).fillColor(COLORS.text).text(safe(line), left + 38, y, { width: width - 60, lineBreak: false })
+    y += 20
+  })
+  y = boxTop + boxH + 22
+
+  // Questions panel
+  const panelH = 74
+  doc.save().roundedRect(left, y, width, panelH, 18).fill(COLORS.ink).restore()
+  doc.font('sans-bold').fontSize(7.5).fillColor(COLORS.accent).text('QUESTIONS ABOUT YOUR REPORT?', left + 24, y + 18, { characterSpacing: 1.6, lineBreak: false })
+  doc.font('serif').fontSize(15).fillColor(COLORS.onInk).text(`Call ${PHONE}`, left + 24, y + 34, { lineBreak: false })
+  doc.font('sans').fontSize(9.5).fillColor(COLORS.onInkMuted)
+    .text('or reply to any email from Sunday Harmony.', left + 24, y + 54, { lineBreak: false })
+  doc.font('sans').fontSize(8).fillColor(COLORS.dim)
+    .text('Each page that follows compares one bureau: score, profile summary and every account that changed.', left, y + panelH + 18, { width })
 }
 
 /** Assemble PDF input from dispute sessions for a selected report. */
