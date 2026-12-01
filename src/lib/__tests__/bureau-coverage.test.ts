@@ -357,6 +357,6 @@ describe('perBureauFromReport', () => {
     const counts = bureauHealthCounts(report, 'EXP')
     assert.equal(counts.inquiry_count, 1)
     assert.equal(counts.negative_count, 0)
-    assert.equal(counts.total_accounts, 2)
+    assert.equal(counts.total_accounts, 1, "accounts only; the inquiry is counted in inquiry_count")
   })
 })

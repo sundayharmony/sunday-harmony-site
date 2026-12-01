@@ -191,7 +191,8 @@ export function bureauHealthCounts(
 ): CreditProgressHealthCounts {
   const tradelines = (report?.tradelines || []).filter((tl) => tradelineCoversBureau(tl, bureau))
   return {
-    total_accounts: tradelines.length,
+    // Accounts only: hard inquiries have their own count.
+    total_accounts: tradelines.filter((tl) => !isInquiryTradeline(tl)).length,
     negative_count: tradelines.filter(isNegativeTradeline).length,
     collection_count: tradelines.filter(
       (tl) => tl.is_collection || tl.item_category === 'collection'
