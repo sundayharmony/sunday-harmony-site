@@ -76,16 +76,31 @@ const CARD_PAD_X = 14
 const ACCOUNT_CARD_GAP = 6
 /** Horizontal gutter between account cards when they are laid out in columns. */
 const CARD_COLUMN_GAP = 10
-const TITLE_ROW_H = 15
+/**
+ * Text sizes for a bureau section. LARGE is the default (easy to read); COMPACT is the
+ * fallback when a bureau would otherwise need more than MAX_BUREAU_PAGES pages.
+ */
+const LARGE = {
+  label: 8.5, body: 10.5, range: 11, files: 8.5,
+  heroLabel: 8, heroScore: 34, heroDelta: 26, heroH: 80,
+  pillLabel: 9, pillValue: 12.5, pillH: 44,
+  cardTitle: 12, titleRow: 20, fieldLabel: 9, fieldValue: 11, fieldValueNarrow: 10,
+  fieldText: 14, fieldGap: 6, bureau: 28, updated: 14,
+}
+const COMPACT: typeof LARGE = {
+  label: 7.5, body: 9, range: 9.5, files: 8,
+  heroLabel: 7, heroScore: 28, heroDelta: 22, heroH: 62,
+  pillLabel: 7.5, pillValue: 9.5, pillH: 32,
+  cardTitle: 9.5, titleRow: 15, fieldLabel: 7.5, fieldValue: 8.5, fieldValueNarrow: 8,
+  fieldText: 10, fieldGap: 5, bureau: 24, updated: 12,
+}
+const MAX_BUREAU_PAGES = 2
+/** Sizes in effect while a bureau section is measured and drawn. */
+let S = LARGE
 /** Field rows keep the same footprint: taller gap, shorter text block. */
-const FIELD_TEXT_H = 10
-const FIELD_ROW_GAP = 5
-const FIELD_ROW_H = FIELD_TEXT_H + FIELD_ROW_GAP
 const FIELD_LABEL_W = 56
 /** Below this card width the field rows switch to their compact metrics. */
 const NARROW_CARD_W = 300
-const HERO_H = 62
-const PILL_H = 32
 const PILL_ROW_GAP = 6
 /**
  * Breathing room kept below the last block on a page. PDFKit starts a new page
@@ -483,7 +498,7 @@ function textBlock(
   } = {}
 ): SectionBlock {
   const font = opts.label ? 'sans-bold' : opts.font || 'sans'
-  const size = opts.label ? 7.5 : opts.size ?? 9
+  const size = opts.label ? S.label : opts.size ?? S.body
   const color = opts.label ? COLORS.goldText : opts.color || COLORS.text
   const height = lineHeightOf(doc, font, size)
   const value = opts.label ? safe(text).toUpperCase() : safe(text)
@@ -510,7 +525,7 @@ function paragraphBlock(
   text: string,
   opts: { size?: number; color?: string; lineGap?: number; gap?: number } = {}
 ): SectionBlock {
-  const size = opts.size ?? 9
+  const size = opts.size ?? S.body
   const lineGap = opts.lineGap ?? 4
   const color = opts.color || COLORS.dim
   const value = safe(text)
@@ -538,8 +553,8 @@ function reportRangeBlock(
     .map((n) => truncateFilename(n!))
     .filter((n, i, all) => all.indexOf(n) === i)
 
-  const lines: { text: string; size: number }[] = [{ text: `${fromLabel}  to  ${toLabel}`, size: 9.5 }]
-  if (files.length) lines.push({ text: files.join('   /   '), size: 8 })
+  const lines: { text: string; size: number }[] = [{ text: `${fromLabel}  to  ${toLabel}`, size: S.range }]
+  if (files.length) lines.push({ text: files.join('   /   '), size: S.files })
 
   const rowGap = 3.5
   const heights = lines.map((line) => lineHeightOf(doc, 'sans', line.size))
@@ -572,7 +587,7 @@ function scoreHeroBlock(
   scoreColor: string
 ): SectionBlock {
   return block({
-    height: HERO_H,
+    height: S.heroH,
     grow: 1,
     growMax: 34,
     gap: 14,
@@ -589,13 +604,13 @@ function scoreHeroBlock(
       const labelY = y + Math.max(8, (height - 44) / 2)
       const scoreY = labelY + 18
 
-      doc.fillColor(COLORS.accent).font('sans-bold').fontSize(7)
+      doc.fillColor(COLORS.accent).font('sans-bold').fontSize(S.heroLabel)
       const labelOpts = { lineBreak: false, characterSpacing: 1.4 }
       doc.text('BEFORE', col1, labelY, labelOpts)
       doc.text('AFTER', col2, labelY, labelOpts)
       if (scoreDelta != null) doc.text('CHANGE', col3, labelY, labelOpts)
 
-      doc.fillColor(COLORS.onInk).font('serif').fontSize(28)
+      doc.fillColor(COLORS.onInk).font('serif').fontSize(S.heroScore)
       doc.text(fromScore != null ? String(fromScore) : '-', col1, scoreY, { lineBreak: false })
       doc.text(toScore != null ? String(toScore) : '-', col2, scoreY, { lineBreak: false })
 
@@ -607,7 +622,7 @@ function scoreHeroBlock(
         // On ink: gold for gains, soft rust for drops, cream when flat.
         const onInk = scoreDelta > 0 ? COLORS.accent : scoreDelta < 0 ? '#e0a089' : COLORS.onInk
         void scoreColor
-        doc.fillColor(onInk).font('serif').fontSize(22)
+        doc.fillColor(onInk).font('serif').fontSize(S.heroDelta)
         doc.text(safe(`${label} pts`), col3, scoreY + 1, { lineBreak: false })
       }
     },
@@ -621,7 +636,7 @@ function metricPillsBlock(doc: Doc, deltas: CreditProgressDelta[]): SectionBlock
   const cols = changed.length > 3 ? 2 : changed.length
   const rows = Math.ceil(changed.length / cols)
   const pillGap = 8
-  const height = rows * PILL_H + (rows - 1) * PILL_ROW_GAP
+  const height = rows * S.pillH + (rows - 1) * PILL_ROW_GAP
 
   return block({
     height,
@@ -640,13 +655,13 @@ function metricPillsBlock(doc: Doc, deltas: CreditProgressDelta[]): SectionBlock
         const pillY = y + row * (pillH + PILL_ROW_GAP)
         doc.roundedRect(x, pillY, pillW, pillH, 10).fillAndStroke(COLORS.cardBg, COLORS.border)
         const labelY = pillY + Math.max(4, (pillH - 22) / 2)
-        doc.font('sans').fontSize(7.5).fillColor(COLORS.dim)
+        doc.font('sans').fontSize(S.pillLabel).fillColor(COLORS.dim)
         doc.text(fitText(doc, d.label, pillW - 16), x + 8, labelY, {
           width: pillW - 16,
           lineBreak: false,
         })
-        doc.font('sans-semi').fontSize(9.5).fillColor(COLORS.text)
-        const valueY = labelY + 12
+        doc.font('sans-semi').fontSize(S.pillValue).fillColor(COLORS.text)
+        const valueY = labelY + S.pillLabel + 5
         doc.text(formatDeltaValue(d.from), x + 8, valueY, {
           width: pillW * 0.38,
           lineBreak: false,
@@ -663,8 +678,8 @@ function metricPillsBlock(doc: Doc, deltas: CreditProgressDelta[]): SectionBlock
 }
 
 export function accountCardHeight(fieldCount: number): number {
-  const rows = fieldCount * FIELD_TEXT_H + Math.max(fieldCount - 1, 0) * FIELD_ROW_GAP
-  return CARD_PAD * 2 + TITLE_ROW_H + rows
+  const rows = fieldCount * S.fieldText + Math.max(fieldCount - 1, 0) * S.fieldGap
+  return CARD_PAD * 2 + S.titleRow + rows
 }
 
 /**
@@ -694,14 +709,14 @@ export function planAccountCardRows(heights: number[], columns: number): number[
  * play, so narrow cards spend their width on values instead of blank gutter.
  */
 function fieldLabelWidth(doc: Doc, cards: TradelineFieldChange[], innerWidth: number): number {
-  doc.font('sans').fontSize(7.5)
+  doc.font('sans').fontSize(S.fieldLabel)
   let widest = 0
   for (const card of cards) {
     for (const field of card.fields) {
       widest = Math.max(widest, doc.widthOfString(safe(field.label)))
     }
   }
-  const cap = Math.min(FIELD_LABEL_W, Math.max(30, innerWidth * 0.3))
+  const cap = Math.min(FIELD_LABEL_W * (S.fieldLabel / 7.5), Math.max(30, innerWidth * 0.3))
   return Math.min(cap, widest + 6)
 }
 
@@ -717,9 +732,9 @@ function drawFieldRow(
   const arrowW = narrow ? 12 : 16
   const gap = 5
   const valueW = (width - labelW - arrowW - gap * 2) / 2
-  const valueSize = narrow ? 8 : 8.5
+  const valueSize = narrow ? S.fieldValueNarrow : S.fieldValue
 
-  doc.font('sans').fontSize(7.5).fillColor(COLORS.dim)
+  doc.font('sans').fontSize(S.fieldLabel).fillColor(COLORS.dim)
   doc.text(fitText(doc, field.label, labelW), x, y, { width: labelW, lineBreak: false })
 
   const fromX = x + labelW
@@ -727,7 +742,7 @@ function drawFieldRow(
   doc.text(fitText(doc, field.from, valueW), fromX, y, { width: valueW, lineBreak: false })
 
   const arrowX = fromX + valueW + gap
-  drawArrow(doc, arrowX, y + 3.5, arrowX + arrowW, COLORS.border)
+  drawArrow(doc, arrowX, y + valueSize * 0.45, arrowX + arrowW, COLORS.border)
 
   const toX = arrowX + arrowW + gap
   doc.font('sans').fontSize(valueSize).fillColor(directionColor(field.direction))
@@ -746,17 +761,17 @@ function drawAccountCard(
   doc.roundedRect(x, y, width, height, CARD_RADIUS).fillAndStroke(COLORS.white, COLORS.border)
 
   const innerW = width - CARD_PAD_X * 2
-  doc.font('sans-semi').fontSize(9.5).fillColor(COLORS.text)
+  doc.font('sans-semi').fontSize(S.cardTitle).fillColor(COLORS.text)
   const maskLabel = formatAccountMaskForPdf(card.accountMask)
   const maskW = maskLabel ? doc.widthOfString(`  ${maskLabel}`) : 0
   const creditor = fitText(doc, card.creditor, innerW - maskW)
   const title = maskLabel ? `${creditor}  ${maskLabel}` : creditor
   doc.text(title, x + CARD_PAD_X, y + CARD_PAD, { width: innerW, lineBreak: false })
 
-  let rowY = y + CARD_PAD + TITLE_ROW_H
+  let rowY = y + CARD_PAD + S.titleRow
   for (const field of card.fields) {
     drawFieldRow(doc, x + CARD_PAD_X, rowY, innerW, labelW, field)
-    rowY += FIELD_ROW_H
+    rowY += S.fieldText + S.fieldGap
   }
 }
 
@@ -811,7 +826,7 @@ function simpleListBlocks(
       : `${safe(item.creditor)}${inquiryTag}`
     blocks.push(
       textBlock(doc, line, {
-        size: 9,
+        size: S.body,
         color: itemColor,
         gap: 4,
         gapGrow: 0.35,
@@ -882,7 +897,7 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
   blocks.push(
     textBlock(doc, data.label, {
       font: 'serif',
-      size: 24,
+      size: S.bureau,
       color: COLORS.text,
       gap: 7,
       gapGrow: 0.35,
@@ -954,7 +969,7 @@ function buildBureauBlocks(doc: Doc, data: BureauSectionData, columns: number): 
       blocks.push(
         textBlock(doc, 'Updated', {
           font: 'serif',
-          size: 12,
+          size: S.updated,
           color: COLORS.text,
           gap: 5,
           keepWithNext: true,
@@ -1073,18 +1088,29 @@ export function buildCreditRepairProgressPdfBuffer(
       const toPackItems = (blocks: SectionBlock[]): PackItem[] =>
         blocks.map((b) => ({ height: b.height, gapAfter: b.gap, keepWithNext: b.keepWithNext }))
 
-      let blocks = buildBureauBlocks(doc, data, 1)
-      let pages = packSectionPages(toPackItems(blocks), pageHeight).length
-      if (pages > 1 && (accounts?.changed.length || 0) > 1) {
-        const wide = buildBureauBlocks(doc, data, 2)
-        const widePages = packSectionPages(toPackItems(wide), pageHeight).length
-        if (widePages < pages) {
-          blocks = wide
-          pages = widePages
-        }
+      // Largest text that fits in MAX_BUREAU_PAGES: one column, then two columns of
+      // account cards, then the compact sizes. Otherwise the option with the fewest pages.
+      const options: Array<[typeof LARGE, number]> = [
+        [LARGE, 1],
+        [LARGE, 2],
+        [COMPACT, 1],
+        [COMPACT, 2],
+      ]
+      let blocks: SectionBlock[] = []
+      let best: { sizes: typeof LARGE; blocks: SectionBlock[]; pages: number } | null = null
+      for (const [sizes, columns] of options) {
+        if (columns === 2 && (accounts?.changed.length || 0) < 2) continue
+        S = sizes
+        const candidate = buildBureauBlocks(doc, data, columns)
+        const pages = packSectionPages(toPackItems(candidate), pageHeight).length
+        if (!best || pages < best.pages) best = { sizes, blocks: candidate, pages }
+        if (pages <= MAX_BUREAU_PAGES) break
       }
+      S = best!.sizes
+      blocks = best!.blocks
 
       renderSection(doc, blocks)
+      S = LARGE
     }
 
     finish()
