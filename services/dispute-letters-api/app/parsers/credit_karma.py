@@ -55,9 +55,19 @@ def can_parse_text(text: str) -> bool:
 
 def parse(doc: ExtractedDocument) -> ParsedReport:
     text = layout_text(doc)
+    # A screenshot saved as PDF has no text layer: its text is OCR, without the column
+    # spacing ("NAME  $0.00") a real Credit Karma print has.
+    ocr = doc.ocr_used or not any(_CARD.match(line) for line in text.splitlines())
+    if ocr:
+        text = doc.text or text
     lines = [ln.rstrip() for ln in text.splitlines()]
+    # The bureau comes only from "Provided by"; Credit Karma's Equifax pages still say
+    # "ongoing dispute with TransUnion" under every account.
     bureau = _BUREAUS.get(_first(r"Provided by (TransUnion|Equifax)", text).lower(), "TUC")
-    tradelines = _accounts(lines, bureau) + _inquiries(lines, bureau)
+    if ocr:
+        tradelines = _ocr_accounts(lines, bureau) + _ocr_inquiries(lines, bureau)
+    else:
+        tradelines = _accounts(lines, bureau) + _inquiries(lines, bureau)
     report = ParsedReport(
         source="fallback_parser",
         report_date=_date(_first(r"View report from\s+([A-Z][a-z]{2}\.? \d{1,2}, \d{4})", text)),
@@ -68,6 +78,8 @@ def parse(doc: ExtractedDocument) -> ParsedReport:
         extraction_quality=doc.extraction_quality,
     )
     score = _first(r"\n\s*(\d{3})\s*\n\s*Calculated using VantageScore", text)
+    if ocr:
+        report.analysis_summary = "Read from a Credit Karma screenshot (OCR). Check names and amounts against the report."
     if score:
         setattr(report.credit_health.scores, bureau.lower(), int(score))
     return report
@@ -261,9 +273,12 @@ def _inquiries(lines: list[str], bureau: BureauCode) -> list[Tradeline]:
 
 def _consumer(lines: list[str]) -> ConsumerInfo:
     name = ""
-    for i, line in enumerate(lines[:40]):
-        if re.match(r"^\s*Calculated using VantageScore", line) and i >= 2:
-            name = lines[i - 2].strip()
+    for i, line in enumerate(lines[:60]):
+        if re.match(r"^\s*Calculated using VantageScore", line):
+            # The name is the capitals line above the score ("JAMAL GEORGE", "552"); OCR can
+            # drop the big score, so look for the name itself rather than counting lines.
+            above = [ln.strip() for ln in lines[max(0, i - 6) : i] if ln.strip()]
+            name = next((ln for ln in reversed(above) if re.fullmatch(r"[A-Z][A-Z .'\-]{2,}", ln)), "")
             break
     addresses: list[str] = []
     try:
@@ -306,3 +321,152 @@ def _date(value: str) -> str:
 def _first(pattern: str, text: str) -> str:
     match = re.search(pattern, text or "")
     return match.group(1).strip() if match else ""
+
+
+# --- OCR (screenshot) mode -------------------------------------------------
+# Two-column rows merge ("Current Payment Status Charge-off Closed No Info"), labels and
+# values are one space apart and headers can be garbled ("j Reportec:"), so cards are found
+# by their "Reported" line and fields by label plus a known value shape.
+
+_OCR_REPORTED = re.compile(r"^(?:[\W_]|[jl|]\s)*Report\w*:?\s*([A-Z][a-z]{2}\.? \d{1,2}, \d{4})?\s*(.*)$")
+_OCR_SECTIONS = {**_SECTIONS, "other accounts": ""}
+_PAY = r"(Charge-?off|Collection|Current|Paid|Repossession|Foreclosure|\d+\+?(?:-\d+)? Days Late)"
+
+
+def _ocr_name(line: str) -> tuple[str, str]:
+    """'| CHIMEFIN/STRIDE BANK' / 'Lead Bank $0.00 _' -> (name, '$0.00')."""
+    text = re.sub(r"^[|\W]+", "", line.strip())
+    amount = _first(r"(\$[\d,]+\.\d{2})", text)
+    name = re.sub(r"\s*\$[\d,]+\.\d{2}.*$", "", text)
+    name = re.sub(r"[\s_\-|]+$", "", name).strip()
+    return name, amount
+
+
+def _ocr_accounts(lines: list[str], bureau: BureauCode) -> list[Tradeline]:
+    starts: list[tuple[int, int, str]] = []  # (name line, reported line, section)
+    section = ""
+    for i, line in enumerate(lines):
+        text = line.strip()
+        if text.lower() in _OCR_SECTIONS:
+            section = text.lower()
+            continue
+        if re.match(r"^(Hard Inquiries|Public Records)\b", text):
+            section = "stop"
+            continue
+        if section in ("", "stop") or not _OCR_REPORTED.match(text) or not text.lower().lstrip("|j ").startswith("report"):
+            continue
+        # The name line is just above; skip garbled copies of the "Reported:" line.
+        prev = next(
+            (k for k in range(i - 1, max(i - 4, -1), -1) if lines[k].strip() and not re.match(r"^\W*\w+:\s", lines[k].strip())),
+            None,
+        )
+        if prev is None:
+            continue
+        name, _ = _ocr_name(lines[prev])
+        if name and len(name) >= 2 and name.lower() not in _OCR_SECTIONS:
+            starts.append((prev, i, section))
+    out: list[Tradeline] = []
+    for k, (name_at, rep_at, section) in enumerate(starts):
+        end = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
+        block = lines[name_at:end]
+        # Details of a card stop at its dispute box; text after it belongs to the layout.
+        stop = next((j for j, ln in enumerate(block) if "Go to" in ln and "center" in ln), None)
+        if stop:
+            block = block[: stop + 1]
+        cut = next((j for j, ln in enumerate(block) if re.match(r"^\s*(Hard Inquiries|Public Records)\b", ln)), None)
+        if cut:
+            block = block[:cut]
+        out.append(_ocr_account(block, lines[rep_at], section, bureau))
+    return out
+
+
+def _ocr_account(block: list[str], reported_line: str, section: str, bureau: BureauCode) -> Tradeline:
+    name, header_amount = _ocr_name(block[0])
+    body = "\n".join(ln.strip() for ln in block)
+    reported = _OCR_REPORTED.match(reported_line.strip())
+    standing = (reported.group(2) or "").strip() if reported else ""
+    collection = section == "collections"
+    payment = _first(rf"(?i)Current Payment Status\s+{_PAY}", body)
+    account_status = _first(r"(?i)Account status\s+(Paid and Closed|Open|Closed|Derogatory|Transferred)", body)
+    raw_late = _first(r"Times 30/\d0/90\+ days late\s+(\S+)", body)
+    late = raw_late.translate(str.maketrans({"o": "0", "O": "0", "l": "1", "I": "1"}))
+    late = late if re.fullmatch(r"\d+/\d+/\d+", late) else ""
+    # OCR misreads 0 as 9 or 90: trust "100% of payments on time", and treat counts above 36
+    # (three years of monthly lates) as unreadable rather than real.
+    if re.search(r"made 100% of payments", body):
+        late = "0/0/0"
+    elif late and any(int(n) > 36 for n in late.split("/")):
+        late = ""
+    unreadable = bool(raw_late) and not late
+    late_history = f"Times late 30/60/90: {late}" if late and any(b != "0" for b in late.split("/")) else ""
+    status = _status(payment, account_status, standing, collection)
+    if late_history and late_history not in status:
+        status = f"{status}; {late_history}".strip("; ")
+
+    pair_label = re.search(r"(?m)^Balance\s+(Highest Balance|Credit limit)\b", body)
+    balance = other = ""
+    if pair_label:
+        after = body[pair_label.end() :].lstrip("\n").split("\n", 1)[0]
+        values = re.findall(r"\$[\d,]+|No Info", after)
+        balance = values[0] if values else ""
+        other = values[1] if len(values) > 1 else ""
+    remarks: list[str] = []
+    for match in re.finditer(r"(?m)Remarks\s+(.+)$", body):
+        remark = re.sub(r"\s+(Times 30/60/90.*|Closed\s+.*)$", "", match.group(1)).strip()
+        if remark and remark not in ("No Info",) and remark not in remarks:
+            remarks.append(remark)
+    card_type = _first(r"(?m)\bType\s+([A-Z][A-Za-z ]{1,40}?)\s*$", body)
+    account_type = _OCR_SECTIONS.get(section, "")
+    if not collection and card_type and section in ("other loans", "other accounts"):
+        account_type = f"{card_type} (Installment)" if section == "other loans" else card_type
+    return Tradeline(
+        id=str(uuid.uuid4()),
+        creditor=name,
+        account_type=account_type,
+        status=status,
+        balance=_money(header_amount) or _money(balance),
+        past_due=_money(_first(r"Amount past due\s+(\$[\d,]+)", body)),
+        credit_limit=_money(other) if pair_label and "limit" in pair_label.group(1).lower() else "",
+        high_credit=_money(other) if pair_label and "Highest" in pair_label.group(1) else "",
+        date_opened=_date(_first(r"Opened\s+([A-Z][a-z]{2}\.? \d{1,2}, \d{4})", body)),
+        last_reported=_date(reported.group(1) or "") if reported else "",
+        payment_history=late_history,
+        remarks="; ".join(remarks),
+        bureaus=[bureau],
+        dispute_bureaus=[bureau],
+        is_collection=collection or bool(re.search(r"(?i)collection", f"{payment} {status}")),
+        analysis_notes="Read from a Credit Karma screenshot. Check names and amounts against the report; "
+        "Credit Karma does not show account numbers."
+        + (" The times-late count could not be read; check it on the report." if unreadable else ""),
+    )
+
+
+def _ocr_inquiries(lines: list[str], bureau: BureauCode) -> list[Tradeline]:
+    out: list[Tradeline] = []
+    for i, line in enumerate(lines):
+        date = re.match(r"^\s*Inquiry:\s*([A-Z][a-z]{2}\.? \d{1,2}, \d{4})", line)
+        if not date:
+            continue
+        prev = next((lines[k].strip() for k in range(i - 1, max(i - 3, -1), -1) if lines[k].strip()), "")
+        # "MATT BLATT INC DBAM Automobile Dealers, New": the name is the leading capitals.
+        words = []
+        for word in prev.split():
+            if re.search(r"[a-z]", word):
+                break
+            words.append(word)
+        name = re.sub(r"[\s_\-|]+$", "", " ".join(words)).strip()
+        if len(name) < 2:
+            continue
+        out.append(
+            Tradeline(
+                id=str(uuid.uuid4()),
+                creditor=name,
+                account_type="Hard Inquiry",
+                date_opened=_date(date.group(1)),
+                last_reported=_date(date.group(1)),
+                bureaus=[bureau],
+                dispute_bureaus=[bureau],
+            )
+        )
+    return out
+
