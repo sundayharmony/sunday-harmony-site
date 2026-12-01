@@ -76,7 +76,7 @@ describe('Life Board connector', () => {
     const tok = await good.json()
     const list = await mcp(req('/api/lifeboard/mcp', { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }))
     const names = (await list.json()).result.tools.map((t: { name: string }) => t.name)
-    assert.deepEqual(names, ['open_tasks', 'lead_activity', 'funding_pipeline'])
+    assert.deepEqual(names, ['open_tasks', 'lead_activity', 'funding_pipeline', 'revenue', 'call_list'])
     const refreshed = await token(req('/api/lifeboard/oauth/token', { method: 'POST', headers: form, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tok.refresh_token }).toString() }))
     assert.equal(refreshed.status, 200)
   })
@@ -87,4 +87,19 @@ describe('Life Board connector', () => {
     assert.equal(isSameSiteOrigin('null', ORIGIN), true)
     assert.equal(isSameSiteOrigin('https://evil.example', ORIGIN), false)
   })
+})
+
+it('call list shares a phone only from a public Google listing', async () => {
+  const { publicPhone } = await import('../lifeboard/tools')
+  assert.equal(publicPhone({ phone: '555-0100', google_place_id: 'ChIJ123' }), '555-0100')
+  assert.equal(publicPhone({ phone: '555-0100', google_place_id: null }), null)
+  assert.equal(publicPhone({ phone: null, google_place_id: 'ChIJ123' }), null)
+})
+
+it('revenue periods start Monday (week) or the 1st (month), Eastern', async () => {
+  const { periodStart } = await import('../lifeboard/tools')
+  assert.equal(periodStart('week', '2026-12-03'), '2026-11-30')
+  assert.equal(periodStart('week', '2026-11-30'), '2026-11-30')
+  assert.equal(periodStart('week', '2026-12-06'), '2026-11-30')
+  assert.equal(periodStart('month', '2026-12-17'), '2026-12-01')
 })
