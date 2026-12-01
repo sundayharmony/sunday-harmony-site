@@ -1088,26 +1088,27 @@ export function buildCreditRepairProgressPdfBuffer(
       const toPackItems = (blocks: SectionBlock[]): PackItem[] =>
         blocks.map((b) => ({ height: b.height, gapAfter: b.gap, keepWithNext: b.keepWithNext }))
 
-      // Largest text that fits in MAX_BUREAU_PAGES: one column, then two columns of
-      // account cards, then the compact sizes. Otherwise the option with the fewest pages.
-      const options: Array<[typeof LARGE, number]> = [
-        [LARGE, 1],
-        [LARGE, 2],
-        [COMPACT, 1],
-        [COMPACT, 2],
-      ]
-      let blocks: SectionBlock[] = []
+      // Largest text that fits in MAX_BUREAU_PAGES. At each size, account cards go in one or
+      // two columns, whichever needs fewer pages (two columns only when it saves a page).
+      // Compact sizes are the fallback; failing that, the layout with the fewest pages wins.
       let best: { sizes: typeof LARGE; blocks: SectionBlock[]; pages: number } | null = null
-      for (const [sizes, columns] of options) {
-        if (columns === 2 && (accounts?.changed.length || 0) < 2) continue
+      for (const sizes of [LARGE, COMPACT]) {
         S = sizes
-        const candidate = buildBureauBlocks(doc, data, columns)
-        const pages = packSectionPages(toPackItems(candidate), pageHeight).length
-        if (!best || pages < best.pages) best = { sizes, blocks: candidate, pages }
-        if (pages <= MAX_BUREAU_PAGES) break
+        let atSize = { sizes, blocks: buildBureauBlocks(doc, data, 1), pages: 0 }
+        atSize.pages = packSectionPages(toPackItems(atSize.blocks), pageHeight).length
+        if (atSize.pages > 1 && (accounts?.changed.length || 0) > 1) {
+          const wide = buildBureauBlocks(doc, data, 2)
+          const widePages = packSectionPages(toPackItems(wide), pageHeight).length
+          if (widePages < atSize.pages) atSize = { sizes, blocks: wide, pages: widePages }
+        }
+        if (!best || atSize.pages < best.pages) best = atSize
+        if (atSize.pages <= MAX_BUREAU_PAGES) {
+          best = atSize
+          break
+        }
       }
       S = best!.sizes
-      blocks = best!.blocks
+      const blocks = best!.blocks
 
       renderSection(doc, blocks)
       S = LARGE
