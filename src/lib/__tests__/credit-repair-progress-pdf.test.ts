@@ -432,7 +432,7 @@ describe('credit repair progress PDF render', () => {
     assert.equal(pageCount, 3)
   })
 
-  it('fits a bureau with many changed accounts onto a single page', async () => {
+  it('fits a bureau with many changed accounts within two pages', async () => {
     const line = (index: number, changedState: boolean): Tradeline => ({
       ...chargeOff,
       id: `t${index}`,
@@ -480,7 +480,41 @@ describe('credit repair progress PDF render', () => {
 
     const buf = await buildCreditRepairProgressPdfBuffer(prepared)
     const pageCount = (buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
-    // Cover + the whole Experian section on one page.
-    assert.equal(pageCount, 2)
+    // Cover + the whole Experian section in at most two pages.
+    assert.ok(pageCount <= 3, `got ${pageCount} pages`)
+  })
+
+  it('wraps long account values and still keeps a bureau to two pages', async () => {
+    const line = (index: number, changedState: boolean): Tradeline => ({
+      ...chargeOff,
+      id: `w${index}`,
+      creditor: `LONG VALUE CREDITOR ${index}`,
+      account_exp: `****${2000 + index}`,
+      status: changedState
+        ? 'Closed. Charge off; Times late 30/60/90: 1/0/7; Paid and closed after transfer'
+        : 'Charge Off; Closed - derogatory (Experian reported past due 120 days)',
+      remarks: changedState
+        ? 'Responsibility: Individual; Profit and loss write-off; Account closed by grantor'
+        : 'Charged Off Account; Unpaid Balance Reported As A Loss By Credit Grantor',
+      balance: changedState ? '$0' : '$3,516',
+    })
+    const before = Array.from({ length: 12 }, (_, i) => line(i, false))
+    const after = Array.from({ length: 12 }, (_, i) => line(i, true))
+    const prepared = buildCreditRepairProgressPdfInput({
+      sessions: [
+        session('exp-mar', '2026-03-01T00:00:00.000Z',
+          intelligence({ score: 599, band: 'fair', fundingLevel: 'low', fundingScore: 30, reportDate: '2026-03-01' }),
+          { tuc: null, exp: 599, eqf: null }, after),
+        session('exp-jan', '2026-01-01T00:00:00.000Z',
+          intelligence({ score: 540, band: 'poor', fundingLevel: 'low', fundingScore: 20, reportDate: '2026-01-01' }),
+          { tuc: null, exp: 540, eqf: null }, before),
+      ],
+      selectedSessionId: 'exp-mar',
+    })
+    assert.ok(!('error' in prepared))
+    const buf = await buildCreditRepairProgressPdfBuffer(prepared)
+    if (process.env.PROGRESS_PDF_OUT) (await import('node:fs')).writeFileSync(process.env.PROGRESS_PDF_OUT, buf)
+    const pageCount = (buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+    assert.ok(pageCount <= 3, `expected cover + at most 2 bureau pages, got ${pageCount}`)
   })
 })

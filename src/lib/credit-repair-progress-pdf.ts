@@ -677,9 +677,62 @@ function metricPillsBlock(doc: Doc, deltas: CreditProgressDelta[]): SectionBlock
   })
 }
 
-export function accountCardHeight(fieldCount: number): number {
+/** A value wraps onto at most this many lines; past that it ends in "...". */
+const MAX_VALUE_LINES = 3
+
+/** Card height; `extraLines` is how many wrapped value lines are added beyond one per field. */
+export function accountCardHeight(fieldCount: number, extraLines = 0): number {
   const rows = fieldCount * S.fieldText + Math.max(fieldCount - 1, 0) * S.fieldGap
-  return CARD_PAD * 2 + S.titleRow + rows
+  return CARD_PAD * 2 + S.titleRow + rows + extraLines * valueLineHeight(S.fieldValue)
+}
+
+function valueLineHeight(size: number): number {
+  return size * 1.22
+}
+
+/**
+ * Wide cards: label | before -> after on one row. Narrow cards (two columns) stack
+ * "before" over "-> after" so each value gets the card's full width.
+ */
+function fieldLayout(width: number, labelW: number) {
+  const stacked = width < NARROW_CARD_W
+  const arrowW = stacked ? 12 : 16
+  const gap = 5
+  return {
+    stacked,
+    arrowW,
+    gap,
+    valueW: stacked ? width - labelW - arrowW - gap : (width - labelW - arrowW - gap * 2) / 2,
+    valueSize: stacked ? S.fieldValueNarrow : S.fieldValue,
+  }
+}
+
+/** Lines `text` takes at `width` (font and size already set). */
+function linesFor(doc: Doc, text: string, width: number, size: number): number {
+  return Math.max(1, Math.round(doc.heightOfString(text, { width, lineGap: 0 }) / doc.currentLineHeight(true)))
+}
+
+/** Value text wrapped to at most MAX_VALUE_LINES, ending in "..." when cut. */
+function clampValue(doc: Doc, value: string, width: number, size: number): string {
+  const text = safe(value)
+  if (linesFor(doc, text, width, size) <= MAX_VALUE_LINES) return text
+  let lo = 0
+  let hi = text.length
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    if (linesFor(doc, `${text.slice(0, mid).trimEnd()}...`, width, size) <= MAX_VALUE_LINES) lo = mid
+    else hi = mid - 1
+  }
+  return `${text.slice(0, lo).trimEnd()}...`
+}
+
+/** Wrapped line count of a field row (the taller of its two values). */
+function fieldRowLines(doc: Doc, field: TradelineFieldChange['fields'][number], width: number, labelW: number): number {
+  const { stacked, valueW, valueSize } = fieldLayout(width, labelW)
+  doc.font('sans').fontSize(valueSize)
+  const from = linesFor(doc, clampValue(doc, field.from, valueW, valueSize), valueW, valueSize)
+  const to = linesFor(doc, clampValue(doc, field.to, valueW, valueSize), valueW, valueSize)
+  return stacked ? from + to : Math.max(from, to)
 }
 
 /**
@@ -728,25 +781,23 @@ function drawFieldRow(
   labelW: number,
   field: TradelineFieldChange['fields'][number]
 ) {
-  const narrow = width < NARROW_CARD_W
-  const arrowW = narrow ? 12 : 16
-  const gap = 5
-  const valueW = (width - labelW - arrowW - gap * 2) / 2
-  const valueSize = narrow ? S.fieldValueNarrow : S.fieldValue
+  const { stacked, arrowW, gap, valueW, valueSize } = fieldLayout(width, labelW)
 
   doc.font('sans').fontSize(S.fieldLabel).fillColor(COLORS.dim)
   doc.text(fitText(doc, field.label, labelW), x, y, { width: labelW, lineBreak: false })
 
-  const fromX = x + labelW
+  const valueX = stacked ? x + labelW + arrowW + gap : x + labelW
   doc.font('sans').fontSize(valueSize).fillColor(COLORS.muted)
-  doc.text(fitText(doc, field.from, valueW), fromX, y, { width: valueW, lineBreak: false })
+  const from = clampValue(doc, field.from, valueW, valueSize)
+  doc.text(from, valueX, y, { width: valueW, lineGap: 0 })
 
-  const arrowX = fromX + valueW + gap
-  drawArrow(doc, arrowX, y + valueSize * 0.45, arrowX + arrowW, COLORS.border)
+  const arrowX = stacked ? x + labelW : valueX + valueW + gap
+  const toX = stacked ? valueX : arrowX + arrowW + gap
+  const toY = stacked ? y + linesFor(doc, from, valueW, valueSize) * valueLineHeight(S.fieldValue) : y
+  drawArrow(doc, arrowX, toY + valueSize * 0.45, arrowX + arrowW, COLORS.border)
 
-  const toX = arrowX + arrowW + gap
   doc.font('sans').fontSize(valueSize).fillColor(directionColor(field.direction))
-  doc.text(fitText(doc, field.to, valueW), toX, y, { width: valueW, lineBreak: false })
+  doc.text(clampValue(doc, field.to, valueW, valueSize), toX, toY, { width: valueW, lineGap: 0 })
 }
 
 function drawAccountCard(
@@ -771,7 +822,8 @@ function drawAccountCard(
   let rowY = y + CARD_PAD + S.titleRow
   for (const field of card.fields) {
     drawFieldRow(doc, x + CARD_PAD_X, rowY, innerW, labelW, field)
-    rowY += S.fieldText + S.fieldGap
+    const lines = fieldRowLines(doc, field, innerW, labelW)
+    rowY += S.fieldText + S.fieldGap + (lines - 1) * valueLineHeight(S.fieldValue)
   }
 }
 
@@ -780,10 +832,16 @@ function accountCardBlocks(
   cards: TradelineFieldChange[],
   columns: number
 ): SectionBlock[] {
-  const heights = cards.map((card) => accountCardHeight(card.fields.length))
-  const rows = planAccountCardRows(heights, columns)
   const cardW = (contentWidth(doc) - CARD_COLUMN_GAP * (columns - 1)) / columns
-  const labelW = fieldLabelWidth(doc, cards, cardW - CARD_PAD_X * 2)
+  const innerW = cardW - CARD_PAD_X * 2
+  const labelW = fieldLabelWidth(doc, cards, innerW)
+  const heights = cards.map((card) =>
+    accountCardHeight(
+      card.fields.length,
+      card.fields.reduce((sum, field) => sum + fieldRowLines(doc, field, innerW, labelW) - 1, 0)
+    )
+  )
+  const rows = planAccountCardRows(heights, columns)
 
   return rows.map((row) =>
     block({
@@ -1088,22 +1146,20 @@ export function buildCreditRepairProgressPdfBuffer(
       const toPackItems = (blocks: SectionBlock[]): PackItem[] =>
         blocks.map((b) => ({ height: b.height, gapAfter: b.gap, keepWithNext: b.keepWithNext }))
 
-      // Largest text that fits in MAX_BUREAU_PAGES. At each size, account cards go in one or
-      // two columns, whichever needs fewer pages (two columns only when it saves a page).
-      // Compact sizes are the fallback; failing that, the layout with the fewest pages wins.
+      // Full-width cards keep long values readable (they wrap instead of being cut), so
+      // prefer one column: large text, then compact text. Two columns only when one column
+      // cannot fit in MAX_BUREAU_PAGES; failing all, the layout with the fewest pages wins.
       let best: { sizes: typeof LARGE; blocks: SectionBlock[]; pages: number } | null = null
-      for (const sizes of [LARGE, COMPACT]) {
+      const twoColumnsHelp = (accounts?.changed.length || 0) > 1
+      const tries: [typeof LARGE, number][] = [[LARGE, 1], [COMPACT, 1]]
+      if (twoColumnsHelp) tries.push([LARGE, 2], [COMPACT, 2])
+      for (const [sizes, columns] of tries) {
         S = sizes
-        let atSize = { sizes, blocks: buildBureauBlocks(doc, data, 1), pages: 0 }
-        atSize.pages = packSectionPages(toPackItems(atSize.blocks), pageHeight).length
-        if (atSize.pages > 1 && (accounts?.changed.length || 0) > 1) {
-          const wide = buildBureauBlocks(doc, data, 2)
-          const widePages = packSectionPages(toPackItems(wide), pageHeight).length
-          if (widePages < atSize.pages) atSize = { sizes, blocks: wide, pages: widePages }
-        }
-        if (!best || atSize.pages < best.pages) best = atSize
-        if (atSize.pages <= MAX_BUREAU_PAGES) {
-          best = atSize
+        const blocks = buildBureauBlocks(doc, data, columns)
+        const attempt = { sizes, blocks, pages: packSectionPages(toPackItems(blocks), pageHeight).length }
+        if (!best || attempt.pages < best.pages) best = attempt
+        if (attempt.pages <= MAX_BUREAU_PAGES) {
+          best = attempt
           break
         }
       }
