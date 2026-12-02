@@ -5,6 +5,7 @@ import Link from 'next/link'
 import CloserBilling from '@/components/admin/CloserBilling'
 import MeetingJoinList from '@/components/admin/MeetingJoinList'
 import ProspectActivity from '@/components/admin/marketing/ProspectActivity'
+import { useCallSequence } from '@/components/admin/marketing/CallSequenceBar'
 import type { JoinableMeeting } from '@/lib/joinable-meetings'
 import { packages } from '@/lib/data'
 import { prospectNoteSections } from '@/lib/prospect-notes'
@@ -306,6 +307,8 @@ export default function ProspectFile({ id }: { id: string }) {
     })()
   }, [id])
 
+  const callList = useCallSequence(id)
+
   const stage = prospect?.stage
   const closerRole = roleMayRunSalesActions(role)
   useEffect(() => {
@@ -436,6 +439,7 @@ export default function ProspectFile({ id }: { id: string }) {
 
   return (
     <div className="space-y-5">
+      {callList.bar}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Link href="/admin/marketing?view=pipeline" className="text-xs font-semibold text-accent hover:underline">← Marketing</Link>
@@ -671,10 +675,11 @@ export default function ProspectFile({ id }: { id: string }) {
           prospectId={prospect.id}
           canEdit={role === 'admin' || role === 'sales_closer' || role === 'lead_procurement'}
           phone={prospect.phone}
-          onLogged={(result) => {
+          onLogged={(result, type) => {
             if (result.prospect) {
               patch({ stage: result.prospect.stage as PipelineStage, followUpAt: result.prospect.followUpAt })
             }
+            if (type === 'call') callList.afterCall()
           }}
         />
       </section>

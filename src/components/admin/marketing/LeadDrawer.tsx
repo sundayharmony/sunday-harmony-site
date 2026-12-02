@@ -16,6 +16,7 @@ import {
   type PipelineStage,
 } from '@/lib/marketing-pipeline'
 import { followUpAfter } from '@/lib/marketing-workspace'
+import { AUTO_NEXT_DELAY, isTyping, readAutoNext, saveCallSequence, writeAutoNext } from '@/lib/call-sequence'
 
 type DrawerProspect = {
   id: string
@@ -48,14 +49,6 @@ function money(value: number | null): string {
 
 function websiteHref(value: string): string {
   return /^https?:\/\//i.test(value) ? value : `https://${value}`
-}
-
-const AUTO_NEXT_KEY = 'sh-lead-drawer-auto-next'
-const AUTO_NEXT_DELAY = 1200
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null
-  return Boolean(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))
 }
 
 const pill = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition'
@@ -93,10 +86,13 @@ export default function LeadDrawer({
 
   useEffect(() => {
     setMounted(true)
-    try {
-      if (window.localStorage.getItem(AUTO_NEXT_KEY) === 'off') setAutoNext(false)
-    } catch {}
+    setAutoNext(readAutoNext())
   }, [])
+
+  // The full file page picks this list up so Previous/Next keep working there.
+  useEffect(() => {
+    if (id) saveCallSequence(sequence)
+  }, [id, sequence])
 
   const position = id ? sequence.findIndex((step) => step.id === id) : -1
   const next = position >= 0 ? sequence[position + 1] : undefined
@@ -112,9 +108,7 @@ export default function LeadDrawer({
   function toggleAutoNext() {
     const value = !autoNext
     setAutoNext(value)
-    try {
-      window.localStorage.setItem(AUTO_NEXT_KEY, value ? 'on' : 'off')
-    } catch {}
+    writeAutoNext(value)
     if (!value && advanceTimer.current) {
       window.clearTimeout(advanceTimer.current)
       advanceTimer.current = null
