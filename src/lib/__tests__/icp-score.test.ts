@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { htmlSignals, industryTier, pickEmail, scoreLead, type IcpInput } from '../icp-score'
+import { htmlSignals, industryTier, isStubSite, pickEmail, scoreLead, type IcpInput } from '../icp-score'
 
 const base: IcpInput = {
   industry: 'HVAC contractor',
@@ -21,27 +21,40 @@ const base: IcpInput = {
   phone: '555',
 }
 
-describe('ICP scoring', () => {
+describe('ICP scoring v2 (gap first)', () => {
   it('tiers industries', () => {
-    assert.equal(industryTier('HVAC contractor'), 25)
-    assert.equal(industryTier('Pizzeria (brick oven)'), 5)
-    assert.equal(industryTier('Cafe / seafood & catering'), 25)
+    assert.equal(industryTier('HVAC contractor'), 20)
+    assert.equal(industryTier('Pizzeria (brick oven)'), 6)
+    assert.equal(industryTier('Cafe / seafood & catering'), 20)
     assert.equal(industryTier('Jewelry store'), 12)
   })
 
-  it('puts a well-reviewed best-fit business with no site in the call band', () => {
-    const r = scoreLead(base)
-    assert.equal(r.factors.gap, 20)
-    assert.equal(r.factors.size, 5)
-    assert.equal(r.score, 25 + 20 + 20 + 0 + 5 + 10)
+  it('puts a business with no Google page at the top, with no review requirement', () => {
+    const r = scoreLead({ ...base, placeFound: false, rating: null, reviewCount: null, photoCount: null })
+    assert.equal(r.factors.gap, 45)
     assert.equal(r.band, 'call')
     assert.equal(r.offer, 'business_launch')
+    assert.deepEqual(r.gaps, ['No Google Business page'])
   })
 
-  it('blocks unproven demand whatever the score', () => {
-    const r = scoreLead({ ...base, reviewCount: 12 })
+  it('scores no website as a strong fit', () => {
+    const r = scoreLead(base)
+    assert.equal(r.factors.gap, 35)
+    assert.equal(r.score, 35 + 20 + 20 + 10)
+    assert.equal(r.band, 'call')
+  })
+
+  it('marks a clean site with an active Google page and socials as not a fit', () => {
+    const r = scoreLead({ ...base, site: 'ok', hasViewport: true, https: true, hasBookingOrForm: true, photoCount: 20, hasHours: true, copyrightYear: 2026, socialCount: 3 })
+    assert.equal(r.factors.gap, 0)
     assert.equal(r.band, 'no_contact')
-    assert.match(r.reasons.join(), /unproven/)
+  })
+
+  it('treats an outdated or weak presence as a fit', () => {
+    const r = scoreLead({ ...base, site: 'ok', hasViewport: false, https: true, hasBookingOrForm: true, photoCount: 3, hasHours: true, socialCount: 0 })
+    assert.equal(r.factors.gap, 25 + 10 + 5)
+    assert.equal(r.offer, 'business_essentials')
+    assert.notEqual(r.band, 'no_contact')
   })
 
   it('disqualifies closed businesses, franchises and unreachable ones', () => {
@@ -50,17 +63,10 @@ describe('ICP scoring', () => {
     assert.equal(scoreLead({ ...base, email: null, phone: null }).band, 'disqualified')
   })
 
-  it('scores a working but weak site', () => {
-    const r = scoreLead({ ...base, site: 'ok', https: true, hasViewport: false, hasBookingOrForm: false, paysForSoftware: true })
-    assert.equal(r.factors.gap, 15)
-    assert.equal(r.factors.spend, 8)
-    assert.equal(r.offer, 'business_essentials')
-  })
-
-  it('does not count a bot-blocked site as broken', () => {
-    const r = scoreLead({ ...base, site: 'unreadable', https: true })
-    assert.equal(r.factors.gap, 0)
-    assert.equal(r.offer, 'business_essentials')
+  it('does not count a Facebook page or booking stub as a website', () => {
+    assert.equal(isStubSite('https://www.facebook.com/acme'), true)
+    assert.equal(isStubSite('https://acme.square.site/'), true)
+    assert.equal(isStubSite('https://acmeauto.com/'), false)
   })
 
   it('reads HTML signals and picks the site email', () => {

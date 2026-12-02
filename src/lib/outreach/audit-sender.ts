@@ -253,9 +253,9 @@ export async function runAuditSender(opts: { now?: Date; force?: boolean; deadli
       .from('leads')
       .select(LEAD_FIELDS)
       .eq('lead_type', 'marketing_lead')
-      // MC 2026-12-01: everyone with a working email gets the audit, not only the 50+ bands.
-      // Disqualified (closed, franchise) stays out.
-      .in('icp_band', ['call', 'email', 'no_contact'])
+      // ICP v2 (MC 2026-12-02): every fit lead with a working email ('call' = top fit, 'email' = fit).
+      // 'no_contact' now means not a fit (already has a clean site and Google page); disqualified stays out.
+      .in('icp_band', ['call', 'email'])
       .not('email', 'is', null)
       .not('icp_data->audit', 'is', null)
       .is('replied_at', null)

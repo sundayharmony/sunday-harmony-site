@@ -1,6 +1,8 @@
-// ICP scoring (claude/sunday-harmony-icp.md). Pure code, no AI, no network.
-// 100 points: industry 25 · reviews 20 · visible gap 20 · pays for software/ads 15 · size 10 · reachable 10.
-// Bands: 70+ call then email · 50–69 email only · under 50 or failed gate: don't contact.
+// ICP scoring v2 (claude/sunday-harmony-icp.md, MC 2026-12-02). Pure code, no AI, no network.
+// We sell Google Business pages, websites and an active online presence, so the gap is the main signal.
+// 100 points: online gap 45 · reachable 20 · industry 20 · can pay 15.
+// Bands (names kept for the code): 'call' = top fit (60+), 'email' = fit, 'no_contact' = not a fit
+// (already has a clean website, active Google page and socials), 'disqualified' = closed, chain or unreachable.
 
 export type IcpBand = 'call' | 'email' | 'no_contact' | 'disqualified'
 export type IcpOffer = 'business_launch' | 'business_essentials' | 'marketing_partner'
@@ -22,13 +24,17 @@ export type IcpInput = {
   runsAds: boolean
   email: string | null
   phone: string | null
+  /** From the full audit when known; undefined means not checked. */
+  hasHours?: boolean
+  copyrightYear?: number | null
+  socialCount?: number
 }
 
 export type IcpResult = {
   score: number
   band: IcpBand
   offer: IcpOffer
-  factors: { industry: number; reviews: number; gap: number; spend: number; size: number; reachable: number }
+  factors: { gap: number; reachable: number; industry: number; canPay: number }
   gaps: string[]
   reasons: string[]
 }
@@ -40,11 +46,18 @@ const LOWER_FIT =
 const FRANCHISE =
   /\b(jiffy lube|midas|meineke|firestone|pep boys|valvoline|monro|goodyear|great clips|supercuts|sport clips|fantastic sams|domino'?s|papa john'?s|pizza hut|little caesars|dunkin|starbucks|subway|mcdonald'?s|wendy'?s|burger king|1-800-flowers|servpro|roto-rooter|mr\.? rooter|one hour heating|molly maid|merry maids|massage envy|european wax|orangetheory|planet fitness|anytime fitness|h&r block|jackson hewitt|state farm|allstate|re\/max|keller williams|coldwell banker|century 21)\b/
 
-export function industryTier(industry: string): 25 | 12 | 5 {
+export function industryTier(industry: string): 20 | 12 | 6 {
   const text = industry.toLowerCase()
-  if (BEST_FIT.test(text)) return 25
-  if (LOWER_FIT.test(text)) return 5
+  if (BEST_FIT.test(text)) return 20
+  if (LOWER_FIT.test(text)) return 6
   return 12
+}
+
+const STUB_SITE = /facebook\.com|instagram\.com|linktr\.ee|square\.site|wixsite\.com|webs\.com|booksy\.com|glossgenius\.com|acuityscheduling\.com|vagaro\.com|styleseat\.com|mailchimpsites\.com|godaddysites\.com|jany\.io|yelp\.com|mechanicnet\.com/i
+
+/** A page on someone else's platform (Facebook, booking or free-builder subdomain) is not a real website. */
+export function isStubSite(url: string | null | undefined): boolean {
+  return Boolean(url && STUB_SITE.test(url))
 }
 
 export function isFranchise(business: string): boolean {
@@ -55,9 +68,12 @@ export function provenDemand(rating: number | null, reviewCount: number | null):
   return rating != null && reviewCount != null && rating >= 4.3 && reviewCount >= 30
 }
 
-function reviewPoints(rating: number | null, count: number | null): number {
-  if (!provenDemand(rating, count)) return 0
-  return Math.round(10 + 10 * Math.min(1, ((count as number) - 30) / 70))
+function canPayPoints(input: IcpInput): number {
+  let points = 0
+  if (provenDemand(input.rating, input.reviewCount)) points += 10
+  else if ((input.rating ?? 0) >= 4 && (input.reviewCount ?? 0) >= 10) points += 5
+  if (input.paysForSoftware || input.runsAds) points += 5
+  return Math.min(15, points)
 }
 
 const BOOKING_SOFTWARE =
@@ -108,45 +124,43 @@ export function pickEmail(html: string, siteHost: string | null): string | null 
 }
 
 export function bandFor(score: number): IcpBand {
-  if (score >= 70) return 'call'
-  if (score >= 50) return 'email'
-  return 'no_contact'
+  return score >= 60 ? 'call' : 'email'
 }
 
 export function scoreLead(input: IcpInput): IcpResult {
   const reasons: string[] = []
   const gaps: string[] = []
-
-  const industry = industryTier(input.industry)
-  const reviews = reviewPoints(input.rating, input.reviewCount)
-
-  if (input.site === 'none') gaps.push('No website')
-  if (input.site === 'dead') gaps.push('Website is down')
-  if (input.wrongLink) gaps.push('Google listing links to the wrong website')
-  if (input.site === 'ok') {
-    if (!input.hasViewport) gaps.push('Website not built for phones')
-    if (!input.hasBookingOrForm) gaps.push('No booking or quote form')
-    if (!input.https) gaps.push('Website not secure (no https)')
-  }
-  if (input.placeFound && (input.photoCount ?? 0) < 5) gaps.push('Few photos on Google profile')
+  const year = new Date().getFullYear()
+  const siteOk = input.site === 'ok'
+  const outdated = siteOk && (!input.hasViewport || !input.https || (input.copyrightYear != null && input.copyrightYear > 0 && input.copyrightYear <= year - 3))
+  const weakGoogle = input.placeFound && ((input.photoCount ?? 0) < 10 || input.hasHours === false)
+  const fewSocials = input.socialCount != null && input.socialCount < 2
 
   let gap = 0
-  if (input.site === 'none' || input.site === 'dead' || input.wrongLink) gap = 20
-  else if (input.site === 'ok') {
-    if (!input.hasViewport) gap += 10
-    if (!input.hasBookingOrForm) gap += 5
-    if (!input.https) gap += 5
+  if (!input.placeFound) {
+    gaps.push('No Google Business page')
+    gap = 45
+  } else {
+    if (input.site === 'none') { gaps.push('No website'); gap += 35 }
+    if (input.site === 'dead') { gaps.push('Website is down'); gap += 35 }
+    if (input.wrongLink) { gaps.push('Google listing links to the wrong website'); gap += 35 }
+    if (siteOk) {
+      if (!input.hasViewport) gaps.push('Website not built for phones')
+      if (!input.https) gaps.push('Website not secure (no https)')
+      if (outdated && input.copyrightYear && input.copyrightYear <= year - 3) gaps.push(`Website not updated since ${input.copyrightYear}`)
+      if (outdated) gap += 25
+      if (!input.hasBookingOrForm) { gaps.push('No booking or quote form'); gap += 5 }
+    }
+    if (input.site === 'unreadable') gap += 5
+    if (weakGoogle) { gaps.push(input.hasHours === false ? 'Google profile has no hours' : 'Few photos on Google profile'); gap += 10 }
+    if (fewSocials) { gaps.push('Little or no social media'); gap += 5 }
   }
-  if (input.placeFound && (input.photoCount ?? 0) < 5) gap += 5
-  gap = Math.min(20, gap)
+  gap = Math.min(45, gap)
 
-  const spend = (input.paysForSoftware ? 8 : 0) + (input.runsAds ? 7 : 0)
-  // Places has no headcount, so review volume stands in for size until we check locations/staff.
-  const count = input.reviewCount ?? 0
-  const size = count >= 200 ? 10 : count >= 100 ? 5 : 0
-  const reachable = input.email ? 10 : input.phone ? 5 : 0
-
-  const score = industry + reviews + gap + spend + size + reachable
+  const reachable = (input.phone ? 12 : 0) + (input.email ? 8 : 0)
+  const industry = industryTier(input.industry)
+  const canPay = canPayPoints(input)
+  const score = gap + reachable + industry + canPay
   let band = bandFor(score)
 
   if (input.businessStatus && input.businessStatus !== 'OPERATIONAL') {
@@ -158,22 +172,17 @@ export function scoreLead(input: IcpInput): IcpResult {
   } else if (!input.email && !input.phone) {
     band = 'disqualified'
     reasons.push('No phone or email')
-  } else if (!input.placeFound) {
-    if (band !== 'no_contact') reasons.push('No Google listing found, so demand is unproven')
+  } else if (gap === 0) {
     band = 'no_contact'
-  } else if (!provenDemand(input.rating, input.reviewCount)) {
-    if (band !== 'no_contact') reasons.push('Under 4.3★ or 30 reviews, so demand is unproven')
-    band = 'no_contact'
-  } else if (band === 'email' && !input.email) {
-    reasons.push('Email band but no email found; call instead')
+    reasons.push('Already has a working website and Google page; nothing for us to fix')
   }
 
   const offer: IcpOffer =
-    input.site === 'none' || input.site === 'dead' || input.wrongLink
+    !input.placeFound || input.site === 'none' || input.site === 'dead' || input.wrongLink
       ? 'business_launch'
-      : gap >= 10 || input.site === 'unreadable'
+      : outdated || input.site === 'unreadable'
         ? 'business_essentials'
         : 'marketing_partner'
 
-  return { score, band, offer, factors: { industry, reviews, gap, spend, size, reachable }, gaps, reasons }
+  return { score, band, offer, factors: { gap, reachable, industry, canPay }, gaps, reasons }
 }

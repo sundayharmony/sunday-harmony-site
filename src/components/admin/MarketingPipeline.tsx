@@ -619,9 +619,9 @@ export default function MarketingPipeline({
             <span className="sr-only">ICP band</span>
             <select className={inputClass} value={filters.band} onChange={(e) => setFilter('band', e.target.value as BandFilter)}>
               <option value="">All ICP bands</option>
-              <option value="call">Call first (70+)</option>
-              <option value="email">Email (50–69)</option>
-              <option value="no_contact">Don&apos;t contact</option>
+              <option value="call">Top fit (60+)</option>
+              <option value="email">Fit (under 60)</option>
+              <option value="no_contact">Not a fit</option>
               <option value="disqualified">Disqualified</option>
               <option value="unscored">Not scored</option>
             </select>

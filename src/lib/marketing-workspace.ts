@@ -262,7 +262,7 @@ const GROUPS: Record<QueueKind, { title: string; detail: string; roles: string[]
   },
   call: {
     title: "Today's call list",
-    detail: 'Best-fit leads by ICP score, highest first. No email on file? Ask for one to send their free audit.',
+    detail: 'Every fit lead with a phone, best ICP score first. No email on file? Ask for one to send their free audit.',
     roles: ['admin', 'sales_closer'],
     limit: DAILY_CALL_TARGET,
   },
@@ -411,17 +411,17 @@ export function buildWorkQueue(
     }
 
     if (prospect.icpBand) {
-      // ICP-scored leads: call the 70+ band, and the 50–69 band when there's no email to send the audit to.
-      const wantsCall = prospect.icpBand === 'call' || (prospect.icpBand === 'email' && !prospect.email)
+      // ICP v2 (MC 2026-12-02): every fit lead with a phone is ready to call, best score first.
+      const fit = prospect.icpBand === 'call' || prospect.icpBand === 'email'
       if (
-        wantsCall &&
+        fit &&
         prospect.phone &&
         (prospect.stage === 'uncontacted' || (prospect.stage === 'emailed' && !prospect.repliedAt)) &&
         (touchedDays == null || touchedDays >= 7)
       ) {
         const gaps = (prospect.icpGaps || []).slice(0, 2).join(' · ')
         const ask = prospect.email ? '' : ' · Ask for email to send the audit'
-        push('call', prospect, item('call', prospect, `ICP ${prospect.icpScore ?? '?'}${gaps ? ` · ${gaps}` : ''}${ask}`), 0)
+        push('call', prospect, item('call', prospect, `Fit ${prospect.icpScore ?? '?'}${gaps ? ` · ${gaps}` : ''}${ask}`), 0)
       }
     } else if (prospect.stage === 'uncontacted' && prospect.phone && (touchedDays == null || touchedDays >= 7)) {
       push('call', prospect, item('call', prospect, leadSummary(prospect) || 'Fresh lead'), 0)
@@ -464,7 +464,8 @@ export function buildWorkQueue(
     if (kind === 'call') rows = rows.sort((a, b) => (b.prospect.icpScore ?? -1) - (a.prospect.icpScore ?? -1) || byValue(a.prospect, b.prospect))
     else if (kind === 'ready_for_sales') rows = rows.sort((a, b) => byValue(a.prospect, b.prospect))
     else rows = rows.sort((a, b) => a.sort - b.sort || a.prospect.business.localeCompare(b.prospect.business))
-    const limit = kind === 'call' ? Math.max(5, DAILY_CALL_TARGET - callsToday) : config.limit
+    // Calls: show every ready lead; the 25/day target is the goal, not a cap (MC 2026-12-02).
+    const limit = kind === 'call' ? 1000 : config.limit
     const shown = rows.slice(0, limit)
     for (const row of shown) used.add(row.prospect.id)
     if (rows.length === 0) continue

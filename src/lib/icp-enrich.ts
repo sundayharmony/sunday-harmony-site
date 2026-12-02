@@ -1,7 +1,7 @@
 // Looks a lead up on Google Places, checks its website, finds an email, then scores it.
 // Public business data only. Uses GOOGLE_PLACES_API_KEY, else GOOGLE_API_KEY (Places API (New)).
 import { promises as dns } from 'node:dns'
-import { htmlSignals, pickEmail, scoreLead, type IcpResult } from '@/lib/icp-score'
+import { htmlSignals, isStubSite, pickEmail, scoreLead, type IcpResult } from '@/lib/icp-score'
 
 export type LeadForIcp = {
   id: string
@@ -112,7 +112,10 @@ export async function enrichLead(lead: LeadForIcp, key: string): Promise<IcpEnri
   const place = await lookupPlace(lead, key)
   const leadHost = hostOf(lead.website)
   const placeHost = hostOf(place?.website || null)
-  const siteUrl = lead.website || place?.website || null
+  // Facebook pages and booking/free-builder stubs are not a website (MC 2026-12-02).
+  const firstUrl = (value: string | null | undefined) => (value || '').trim().split(/\s|%20/)[0] || null
+  const siteCandidate = firstUrl(lead.website) || firstUrl(place?.website) || null
+  const siteUrl = siteCandidate && !isStubSite(siteCandidate) ? siteCandidate : null
   const wrongLink = Boolean(leadHost && placeHost && leadHost !== placeHost)
 
   let site: 'none' | 'dead' | 'ok' | 'unreadable' = 'none'

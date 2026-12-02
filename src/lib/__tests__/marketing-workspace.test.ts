@@ -113,16 +113,16 @@ describe('work queue', () => {
     assert.match(callbacks!.items[0].reason, /Missed 2 days ago/)
   })
 
-  it('ranks the call list by score then value and fills to the daily target', () => {
+  it('ranks the call list by score then value and shows every ready lead (25/day is a goal, not a cap)', () => {
     const prospects = Array.from({ length: 40 }, (_, index) => lead({ id: `c${index}`, score: index % 3 === 0 ? 10 : 7, estimatedValue: index * 10 }))
     prospects.push(lead({ id: 'nophone', phone: '', score: 10 }))
     const calls = buildWorkQueue(prospects, [], 'sales_closer', NOW).find((g) => g.key === 'call')!
     assert.equal(calls.total, 40)
-    assert.equal(calls.items.length, DAILY_CALL_TARGET)
+    assert.equal(calls.items.length, 40)
     assert.equal(calls.items[0].score, 10)
     assert.ok(!calls.items.some((i) => i.id === 'nophone'))
     const logged = Array.from({ length: 10 }, (_, index) => activity({ leadId: `x${index}`, action: 'call:no_answer', id: `a${index}` }))
-    assert.equal(buildWorkQueue(prospects, logged, 'sales_closer', NOW).find((g) => g.key === 'call')!.items.length, DAILY_CALL_TARGET - 10)
+    assert.equal(buildWorkQueue(prospects, logged, 'sales_closer', NOW).find((g) => g.key === 'call')!.items.length, 40)
   })
 
   it('skips leads called in the last week', () => {
@@ -266,7 +266,7 @@ describe('timeline', () => {
 })
 
 describe('ICP call list', () => {
-  it('calls the 70+ band and email-band leads with no email, best ICP score first', () => {
+  it('calls every fit lead with a phone, best ICP score first; skips not-a-fit', () => {
     const groups = buildWorkQueue(
       [
         lead({ id: 'call-band', icpBand: 'call', icpScore: 80, icpGaps: ['No website'] }),
@@ -280,7 +280,7 @@ describe('ICP call list', () => {
       NOW
     )
     const call = groups.find((g) => g.key === 'call')
-    assert.deepEqual(call?.items.map((i) => i.id), ['emailed-call', 'call-band', 'email-no-email'])
-    assert.match(call!.items[1].reason, /ICP 80 · No website · Ask for email/)
+    assert.deepEqual(call?.items.map((i) => i.id), ['emailed-call', 'call-band', 'email-has-email', 'email-no-email'])
+    assert.match(call!.items[1].reason, /Fit 80 · No website · Ask for email/)
   })
 })
