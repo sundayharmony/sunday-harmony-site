@@ -809,10 +809,51 @@ function matchPlanItemToDisputeItem(items: DisputeItemRow[], planItem: PlanItemJ
         { bureau: item.bureau, accountLast4: last4 }
       )
     }
-    const creditor = (planItem.creditor || '').trim().toLowerCase()
-    if (creditor && item.creditor_name.trim().toLowerCase() !== creditor) return false
-    return true
+    // No account number and no creditor would match every account: match nothing.
+    const creditor = looseName(planItem.creditor)
+    return Boolean(creditor) && looseName(item.creditor_name) === creditor
   })
+}
+
+const BUREAU_WORDS: [string, string][] = [
+  ['transunion', 'bureau_transunion'],
+  ['experian', 'bureau_experian'],
+  ['equifax', 'bureau_equifax'],
+]
+
+function looseName(value: string | undefined): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/\(letter \d+ of \d+\)/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/**
+ * The plan a letter was written from. Plans are re-saved with new ids each time the
+ * plan step runs, so a letter's plan_id can point at a plan that no longer exists.
+ * Then: the one plan whose recipient the title names, else the session's only plan.
+ * Never guesses between two candidates.
+ */
+export function planForLetter<T extends PlanJson>(
+  letter: { plan_id?: string | null; title?: string | null },
+  plans: T[]
+): T | undefined {
+  const byId = plans.find((plan) => plan.id && plan.id === letter.plan_id)
+  if (byId) return byId
+  const title = ` ${looseName(letter.title || '')} `
+  const furnishers = plans.filter((plan) => {
+    const name = looseName(plan.recipient_name)
+    return plan.letter_type === 'furnisher' && name && title.includes(` ${name} `)
+  })
+  if (furnishers.length === 1) return furnishers[0]
+  if (!furnishers.length) {
+    const bureau = BUREAU_WORDS.find(([word]) => title.includes(` ${word} `))?.[1]
+    const bureauPlans = bureau ? plans.filter((plan) => plan.letter_type === bureau) : []
+    if (bureauPlans.length === 1) return bureauPlans[0]
+    if (bureau) return undefined
+  }
+  return plans.length === 1 ? plans[0] : undefined
 }
 
 async function loadSessionPlans(sessionId: string): Promise<PlanJson[]> {
@@ -878,16 +919,26 @@ async function listPackageItemRows(packageId: string): Promise<
 function hydratePackageMembers(
   rows: { package_id: string; item_id: string; letter_id: string | null; letter_type: string; sent_at: string | null }[],
   items: DisputeItemRow[],
-  letters: DisputeRoundLetter[]
+  letters: DisputeRoundLetter[],
+  plans: PlanJson[] = []
 ): LetterPackageMember[] {
   const byItem = new Map(items.map((item) => [item.id, item]))
   const byLetter = new Map(letters.map((letter) => [letter.id, letter]))
-  // Older packages can have unlinked rows; when the report has a single current letter, it is theirs.
+  // Rows saved without a letter (e.g. plans re-saved after the letter was made): work the
+  // letter out the same way generation does, in memory. Last resort: the report's only letter.
   const current = currentLetters(letters)
   const onlyLetter = current.length === 1 ? current[0] : undefined
+  const inferred = new Map<string, DisputeRoundLetter>()
+  for (const letter of current) {
+    for (const planItem of planForLetter(letter, plans)?.items || []) {
+      for (const item of matchPlanItemToDisputeItem(items, planItem)) inferred.set(item.id, letter)
+    }
+  }
   return rows.map((row) => {
     const item = byItem.get(row.item_id)
-    const letter = (row.letter_id ? byLetter.get(row.letter_id) : undefined) || (row.letter_id ? undefined : onlyLetter)
+    const letter = row.letter_id
+      ? byLetter.get(row.letter_id)
+      : inferred.get(row.item_id) || onlyLetter
     return {
       package_id: row.package_id,
       item_id: row.item_id,
@@ -910,6 +961,7 @@ async function loadPackageSnapshotsForCase(
   const packages = await listPackagesForCase(caseId)
   if (!packages.length) return []
   const lettersBySession = new Map<string, DisputeRoundLetter[]>()
+  const plansBySession = new Map<string, PlanJson[]>()
   const snapshots: LetterPackageSnapshot[] = []
   for (const pkg of packages) {
     const sessionId = pkg.session_id || rounds.find((round) => round.id === pkg.round_id)?.session_id || null
@@ -921,7 +973,12 @@ async function loadPackageSnapshotsForCase(
       letters = lettersBySession.get(sessionId) || []
     }
     const rows = await listPackageItemRows(pkg.id)
-    const members = hydratePackageMembers(rows, items, letters)
+    let plans: PlanJson[] = []
+    if (sessionId && rows.some((row) => !row.letter_id)) {
+      if (!plansBySession.has(sessionId)) plansBySession.set(sessionId, await loadSessionPlans(sessionId))
+      plans = plansBySession.get(sessionId) || []
+    }
+    const members = hydratePackageMembers(rows, items, letters, plans)
     const selectedCount = rows.length
     snapshots.push(
       buildLetterPackageSnapshot({
@@ -979,7 +1036,6 @@ async function collectPackageMembership(params: {
 }> {
   const letters = currentLetters(await listRoundLetters(params.sessionId))
   const plans = await loadSessionPlans(params.sessionId)
-  const planById = new Map(plans.map((plan) => [String(plan.id || ''), plan]))
   const { data: links } = await getSupabase()
     .from('dispute_round_items')
     .select('item_id, letter_id, letter_type, sent_at')
@@ -1002,7 +1058,7 @@ async function collectPackageMembership(params: {
   }
 
   for (const letter of letters) {
-    const plan = planById.get(letter.plan_id)
+    const plan = planForLetter(letter, plans)
     for (const planItem of plan?.items || []) {
       for (const item of matchPlanItemToDisputeItem(params.items, planItem)) {
         const existing = members.find((member) => member.itemId === item.id)
@@ -1324,12 +1380,11 @@ async function linkLettersToRoundItems(
   sessionId: string,
   items: DisputeItemRow[]
 ): Promise<void> {
-  const letters = await listRoundLetters(sessionId)
+  const letters = currentLetters(await listRoundLetters(sessionId))
   const plans = await loadSessionPlans(sessionId)
-  const planById = new Map(plans.map((plan) => [String(plan.id || ''), plan]))
   const db = getSupabase()
   for (const letter of letters) {
-    const plan = planById.get(letter.plan_id)
+    const plan = planForLetter(letter, plans)
     for (const planItem of plan?.items || []) {
       for (const item of matchPlanItemToDisputeItem(items, planItem)) {
         const { error } = await db
@@ -1556,7 +1611,7 @@ export async function markLetterSent(
 
   if (!targetIds.length) {
     const plans = await loadSessionPlans(String(letter.session_id))
-    const plan = plans.find((p) => p.id === letter.plan_id)
+    const plan = planForLetter(letter, plans)
     const matched = new Set<string>()
     for (const planItem of plan?.items || []) {
       for (const item of matchPlanItemToDisputeItem(items, planItem)) matched.add(item.id)
