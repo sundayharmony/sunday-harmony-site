@@ -1,6 +1,18 @@
 'use client'
 
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import {
+  EMPTY_FILTERS,
+  activeFilterCount,
+  filterOptions,
+  matchesFilters,
+  sortProspects,
+  type BandFilter,
+  type PipelineFilters,
+  type PipelineSort,
+  type ReachFilter,
+  type SiteFilter,
+} from '@/lib/pipeline-filters'
 import Link from 'next/link'
 import MeetingJoinList from '@/components/admin/MeetingJoinList'
 import type { JoinableMeeting } from '@/lib/joinable-meetings'
@@ -13,7 +25,6 @@ import {
   SOURCE_LABELS,
   STAGE_LABELS,
   canMoveStage,
-  comparePipelineProspects,
   filterPipelineProspects,
   pipelineProspectMatchesQuery,
   prospectVisibleInBoardStage,
@@ -31,6 +42,14 @@ type ProspectCard = {
   score: number | null
   followUpAt: string | null
   stageChangedAt?: string | null
+  email?: string
+  phone?: string
+  website?: string
+  industry?: string
+  location?: string
+  icpBand?: string | null
+  icpScore?: number | null
+  siteState?: string | null
   handedToRelationsAt: string | null
   source: string
   meetLink?: string
@@ -87,7 +106,18 @@ function meetingAction(row: ProspectCard) {
   return null
 }
 
-function ScoreMark({ score }: { score: number | null }) {
+function ScoreMark({ score, icp }: { score: number | null; icp?: number | null }) {
+  if (icp != null && Number.isFinite(icp)) {
+    return (
+      <span
+        className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${scoreMarkClass(icp / 10)}`}
+        aria-label={`ICP score ${icp} of 100`}
+        title={`ICP score ${icp}/100`}
+      >
+        {icp}
+      </span>
+    )
+  }
   if (score == null || !Number.isFinite(score)) return null
   return (
     <span
@@ -145,7 +175,7 @@ function ProspectLink({ row, href, onOpen, move }: { row: ProspectCard; href: st
               {row.stageChangedAt ? <span className="mt-1 block text-xs text-brand-dim">{formatStageSince(row.stageChangedAt)}</span> : null}
               <span className="mt-1 block text-xs text-brand-dim">{formatFollowUp(row.followUpAt)}</span>
             </span>
-            <ScoreMark score={score} />
+            <ScoreMark score={score} icp={row.icpScore} />
           </Link>
           {action && (
             <a
@@ -199,7 +229,7 @@ function ProspectListRow({ row, href, onOpen }: { row: ProspectCard; href: strin
             ) : null}
           </span>
           <span className="flex items-center gap-2">
-            <ScoreMark score={row.score} />
+            <ScoreMark score={row.score} icp={row.icpScore} />
             <span className="text-xs text-brand-dim sm:hidden">{formatFollowUp(row.followUpAt)}</span>
           </span>
           <span className="hidden truncate text-xs text-brand-dim sm:block">{formatFollowUp(row.followUpAt)}</span>
@@ -279,6 +309,9 @@ export default function MarketingPipeline({
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState('')
   const [stageFilter, setStageFilter] = useState<PipelineStage | ''>(stageProp || '')
+  const [filters, setFilters] = useState<PipelineFilters>(EMPTY_FILTERS)
+  const [sort, setSort] = useState<PipelineSort>('icp')
+  const setFilter = <K extends keyof PipelineFilters>(key: K, value: PipelineFilters[K]) => setFilters((f) => ({ ...f, [key]: value }))
   const [view, setView] = useState<PipelineView>('list')
   const [form, setForm] = useState({
     business: '',
@@ -400,9 +433,11 @@ export default function MarketingPipeline({
     [prospects, role, stageOptions]
   )
 
+  const options = useMemo(() => filterOptions(visibleProspects), [visibleProspects])
+
   const filteredProspects = useMemo(
-    () => filterPipelineProspects(visibleProspects, { query, stage: stageFilter }),
-    [visibleProspects, query, stageFilter]
+    () => sortProspects(filterPipelineProspects(visibleProspects, { query, stage: stageFilter }).filter((row) => matchesFilters(row, filters)), sort),
+    [visibleProspects, query, stageFilter, filters, sort]
   )
 
   const laneRows = useMemo(() => {
@@ -414,11 +449,12 @@ export default function MarketingPipeline({
           .filter((row) => prospectVisibleInBoardStage(role, row, stage))
           .filter((row) => pipelineProspectMatchesQuery(row, query))
           .filter((row) => !stageFilter || row.stage === stageFilter)
+          .filter((row) => matchesFilters(row, filters))
           .slice()
-          .sort(comparePipelineProspects),
+          .sort((a, b) => sortProspects([a, b], sort)[0] === a ? -1 : 1),
       })),
     }))
-  }, [lanes, visibleProspects, role, query, stageFilter])
+  }, [lanes, visibleProspects, role, query, stageFilter, filters, sort])
 
   async function createProspect(event: React.FormEvent) {
     event.preventDefault()
@@ -568,6 +604,63 @@ export default function MarketingPipeline({
             </select>
           </label>
         </div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <label>
+            <span className="sr-only">ICP band</span>
+            <select className={inputClass} value={filters.band} onChange={(e) => setFilter('band', e.target.value as BandFilter)}>
+              <option value="">All ICP bands</option>
+              <option value="call">Call first (70+)</option>
+              <option value="email">Email (50–69)</option>
+              <option value="no_contact">Don&apos;t contact</option>
+              <option value="disqualified">Disqualified</option>
+              <option value="unscored">Not scored</option>
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Contact details</span>
+            <select className={inputClass} value={filters.reach} onChange={(e) => setFilter('reach', e.target.value as ReachFilter)}>
+              <option value="">Any contact</option>
+              <option value="email">Has email</option>
+              <option value="phone">Has phone</option>
+              <option value="both">Has email and phone</option>
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Website</span>
+            <select className={inputClass} value={filters.site} onChange={(e) => setFilter('site', e.target.value as SiteFilter)}>
+              <option value="">Any website</option>
+              <option value="none">No website</option>
+              <option value="down">Website down</option>
+              <option value="works">Website works</option>
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Industry</span>
+            <select className={inputClass} value={filters.industry} onChange={(e) => setFilter('industry', e.target.value)}>
+              <option value="">All industries</option>
+              {options.industries.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">State</span>
+            <select className={inputClass} value={filters.state} onChange={(e) => setFilter('state', e.target.value)}>
+              <option value="">All states</option>
+              {options.states.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Sort</span>
+            <select className={inputClass} value={sort} onChange={(e) => setSort(e.target.value as PipelineSort)}>
+              <option value="icp">Sort: ICP score</option>
+              <option value="name">Sort: Name A–Z</option>
+            </select>
+          </label>
+        </div>
+        {activeFilterCount(filters) > 0 ? (
+          <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="min-h-[44px] text-sm font-semibold text-[#7f6427] underline-offset-4 hover:underline">
+            Clear {activeFilterCount(filters)} {activeFilterCount(filters) === 1 ? 'filter' : 'filters'}
+          </button>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
           <p className="text-xs font-medium tabular-nums text-brand-muted">
             {showing === total ? `${total} ${total === 1 ? 'prospect' : 'prospects'}` : `Showing ${showing} of ${total}`}
@@ -582,12 +675,12 @@ export default function MarketingPipeline({
             <span>Business</span>
             <span>Contact</span>
             <span>Stage · since</span>
-            <span>Score</span>
+            <span>ICP</span>
             <span>Follow-up</span>
           </div>
           {filteredProspects.length === 0 ? (
             <p className="px-4 py-8 text-sm text-brand-muted">
-              {loaded ? (total === 0 ? 'No prospects in your lanes yet.' : 'No businesses match that search.') : 'Loading the pipeline.'}
+              {loaded ? (total === 0 ? 'No prospects in your lanes yet.' : 'No businesses match these filters.') : 'Loading the pipeline.'}
             </p>
           ) : (
             filteredProspects.map((row) => (

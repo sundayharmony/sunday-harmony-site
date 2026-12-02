@@ -130,6 +130,8 @@ export type MarketingProspect = {
   /** When the lead entered its current pipeline stage (DB trigger). */
   stageChangedAt: string | null
   icpGaps: string[]
+  /** Website check from the full audit: ok | unreadable | dead | none, or null if not audited. */
+  siteState: string | null
 }
 
 type LeadRow = Record<string, unknown>
@@ -212,6 +214,7 @@ export function mapProspect(row: LeadRow, creditApplicationId: string | null = n
     icpScore: typeof row.icp_score === 'number' ? row.icp_score : null,
     stageChangedAt: text(row.stage_changed_at) || null,
     icpBand: text(row.icp_band) || null,
+    siteState: text((row.icp_data as { audit?: { site?: { state?: unknown } } } | null)?.audit?.site?.state) || null,
     icpGaps: Array.isArray((row.icp_data as { gaps?: unknown } | null)?.gaps)
       ? ((row.icp_data as { gaps: unknown[] }).gaps.filter((g) => typeof g === 'string') as string[])
       : [],
