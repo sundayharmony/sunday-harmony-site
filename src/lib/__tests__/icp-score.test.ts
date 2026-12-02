@@ -68,5 +68,8 @@ describe('ICP scoring', () => {
     assert.deepEqual(s, { hasViewport: true, hasBookingOrForm: true, paysForSoftware: true, runsAds: true })
     assert.equal(pickEmail('a@gmail.com logo@2x.png info@acme.com', 'www.acme.com'), 'info@acme.com')
     assert.equal(pickEmail('nothing here', 'acme.com'), null)
+    // Font licences, template placeholders and scripts are not contact emails (bounces 2026-11-24).
+    assert.equal(pickEmail('<style>/* Copyright Pablo Impallari impallari@gmail.com */</style><p>hi@mystore.com</p>', 'acme.com'), null)
+    assert.equal(pickEmail('<script>var a="astigma@astigmatic.com"</script><a href="mailto:owner@acme.com">Email</a>', 'acme.com'), 'owner@acme.com')
   })
 })

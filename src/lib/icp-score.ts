@@ -76,11 +76,32 @@ export function htmlSignals(html: string): { hasViewport: boolean; hasBookingOrF
 }
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
-const BAD_EMAIL = /\.(png|jpe?g|gif|webp|svg)$|@(sentry|wixpress|example|domain|email)\.|^(noreply|no-reply|donotreply)@/i
+const BAD_EMAIL =
+  /\.(png|jpe?g|gif|webp|svg|css|js)$|@(sentry|wixpress|example|domain|yourdomain|email|mystore|yourstore|company|website|test)\.|@(.*\.)?(sentry\.io|wix\.com|squarespace\.com|godaddy\.com|shopify\.com|wordpress\.com|cloudflare\.com|booksy\.com|linktr\.ee|webador\.com|gemfind\.com|squareup\.com|vagaro\.com|styleseat\.com)$|^(noreply|no-reply|donotreply|user|name|email|you|your|example|test)@/i
+// Type foundries and font designers whose emails sit inside font files and CSS licences.
+const FONT_EMAIL = /impallari|astigma|sansoxygen|micahrich|wweeiihhuuaanngg|indiantypefoundry|latinotype|tyPoland|fontfabric|typetogether|huertatipografica|latinotype|sorkintype|cyreal|vernon adams|fontsquirrel|googlefonts|@(.*)?(fonts?|type|typo|tipo)[a-z-]*\./i
 
-/** Picks the best contact email from page text, preferring the site's own domain. */
+/** Visible text and mailto links only: scripts, styles, comments and data URIs hold font and template emails. */
+function contactText(html: string): { mailto: string[]; text: string } {
+  const mailto = Array.from(html.matchAll(/href=["']mailto:([^"'?]+)/gi)).map((m) => decodeURIComponent(m[1]).trim().toLowerCase())
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/url\([^)]*\)/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+  return { mailto, text }
+}
+
+export function plausibleContactEmail(email: string): boolean {
+  return !BAD_EMAIL.test(email) && !FONT_EMAIL.test(email)
+}
+
+/** Picks the best contact email: mailto links first, then visible text; prefers the site's own domain. */
 export function pickEmail(html: string, siteHost: string | null): string | null {
-  const found = Array.from(new Set((html.match(EMAIL_RE) || []).map((e) => e.toLowerCase()))).filter((e) => !BAD_EMAIL.test(e))
+  const { mailto, text } = contactText(html)
+  const visible = (text.match(EMAIL_RE) || []).map((e) => e.toLowerCase())
+  const found = Array.from(new Set([...mailto, ...visible])).filter((e) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) && plausibleContactEmail(e))
   if (!found.length) return null
   const host = (siteHost || '').replace(/^www\./, '')
   return found.find((e) => host && e.endsWith(`@${host}`)) || found[0]

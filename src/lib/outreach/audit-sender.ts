@@ -204,7 +204,15 @@ export async function runAuditSender(opts: { now?: Date; force?: boolean; deadli
   const rows = (history || []) as SendRow[]
   const days = Array.from(new Set(rows.filter((r) => r.status !== 'failed').map((r) => easternDay(new Date(r.sent_at)).date))).filter((d) => d !== day.date)
   const lastDay = days.sort().at(-1)
-  if (lastDay) {
+  // A resume event logged after the last send day clears the pause (cause fixed, MC told).
+  const { data: resumed } = await db
+    .from('outreach_audit_events')
+    .select('created_at')
+    .eq('action', 'audit_sender_resumed')
+    .order('created_at', { ascending: false })
+    .limit(1)
+  const resumedAfterLast = Boolean(lastDay && resumed?.[0] && easternDay(new Date(resumed[0].created_at as string)).date >= lastDay)
+  if (lastDay && !resumedAfterLast) {
     const last = rows.filter((r) => r.status !== 'failed' && easternDay(new Date(r.sent_at)).date === lastDay)
     if (shouldPauseForBounces(last.length, last.filter((r) => r.status === 'bounced').length)) {
       summary.paused = `bounce_rate_over_3pct_on_${lastDay}`
