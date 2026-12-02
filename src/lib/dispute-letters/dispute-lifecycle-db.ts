@@ -882,13 +882,16 @@ function hydratePackageMembers(
 ): LetterPackageMember[] {
   const byItem = new Map(items.map((item) => [item.id, item]))
   const byLetter = new Map(letters.map((letter) => [letter.id, letter]))
+  // Older packages can have unlinked rows; when the report has a single current letter, it is theirs.
+  const current = currentLetters(letters)
+  const onlyLetter = current.length === 1 ? current[0] : undefined
   return rows.map((row) => {
     const item = byItem.get(row.item_id)
-    const letter = row.letter_id ? byLetter.get(row.letter_id) : undefined
+    const letter = (row.letter_id ? byLetter.get(row.letter_id) : undefined) || (row.letter_id ? undefined : onlyLetter)
     return {
       package_id: row.package_id,
       item_id: row.item_id,
-      letter_id: row.letter_id,
+      letter_id: letter?.id || row.letter_id,
       letter_type: row.letter_type || 'bureau',
       sent_at: row.sent_at,
       creditor_name: item?.creditor_name || 'Unknown',
