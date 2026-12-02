@@ -149,6 +149,23 @@ export default function MarketingDesk() {
     setSequence([])
     openLead(id)
   }, [openLead])
+  const openWithList = useCallback((id: string, list?: DrawerStep[]) => {
+    setSequence(list || [])
+    openLead(id)
+  }, [openLead])
+  /** Back-to-back calling: every queue lead with a phone, in queue order, no duplicates. */
+  const callSequence = useMemo<DrawerStep[]>(() => {
+    const seen = new Set<string>()
+    return (data?.queue || [])
+      .flatMap((group) => group.items)
+      .filter((item) => item.phone && item.kind !== 'onboarding' && !seen.has(item.id) && seen.add(item.id))
+      .map((item) => ({ id: item.id, business: item.business }))
+  }, [data])
+  const startCalling = useCallback(() => {
+    if (!callSequence.length) return
+    setSequence(callSequence)
+    openLead(callSequence[0].id)
+  }, [callSequence, openLead])
 
   const checkReplies = async () => {
     setChecking(true)
@@ -232,10 +249,10 @@ export default function MarketingDesk() {
       {!data && !error && <p className="text-sm text-brand-muted">Loading the desk…</p>}
 
       {data && view === 'today' && (
-        <TodayView data={data} onOpen={openFromQueue} onOpenSingle={openSingle} onView={(next) => setQuery({ view: next })} onRefresh={changed} />
+        <TodayView data={data} onOpen={openFromQueue} onOpenSingle={openSingle} callCount={callSequence.length} onStartCalling={startCalling} onView={(next) => setQuery({ view: next })} onRefresh={changed} />
       )}
       {data && view === 'pipeline' && (
-        <MarketingPipeline embedded stage={stage} onOpenProspect={openSingle} refreshKey={refreshKey} />
+        <MarketingPipeline embedded stage={stage} onOpenProspect={openWithList} refreshKey={refreshKey} />
       )}
       {data && view === 'clients' && <ClientsView accounts={data.accounts} role={role} onOpen={openSingle} />}
       {data && view === 'insights' && <InsightsView insights={data.insights} kpis={data.kpis} />}
@@ -352,10 +369,14 @@ function TodayView({
   onOpenSingle,
   onView,
   onRefresh,
+  callCount,
+  onStartCalling,
 }: {
   data: WorkspacePayload
   onOpen: (id: string) => void
   onOpenSingle: (id: string) => void
+  callCount: number
+  onStartCalling: () => void
   onView: (view: ViewId) => void
   onRefresh: () => void
 }) {
@@ -364,6 +385,17 @@ function TodayView({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-5">
+        {showMeetings && callCount > 0 && (
+          <div className={`${card} flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5`}>
+            <div className="min-w-0">
+              <p className="font-serif text-xl text-brand-text">{callCount} {callCount === 1 ? 'call' : 'calls'} ready</p>
+              <p className="text-sm text-brand-muted">Opens the first lead. Log the call and the next one opens on its own. ← → also move between leads.</p>
+            </div>
+            <button type="button" onClick={onStartCalling} className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-text px-5 text-sm font-semibold text-white hover:opacity-90">
+              Start calling →
+            </button>
+          </div>
+        )}
         {data.queue.length === 0 ? (
           <div className={`${card} p-6`}>
             <p className="font-serif text-xl text-brand-text">Nothing waiting on you.</p>

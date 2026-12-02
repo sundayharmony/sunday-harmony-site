@@ -50,6 +50,14 @@ function websiteHref(value: string): string {
   return /^https?:\/\//i.test(value) ? value : `https://${value}`
 }
 
+const AUTO_NEXT_KEY = 'sh-lead-drawer-auto-next'
+const AUTO_NEXT_DELAY = 1200
+
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  return Boolean(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))
+}
+
 const pill = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition'
 
 export default function LeadDrawer({
@@ -77,10 +85,48 @@ export default function LeadDrawer({
   const [workspaceConnected, setWorkspaceConnected] = useState(false)
   const [composing, setComposing] = useState(false)
   const [timelineKey, setTimelineKey] = useState(0)
+  const [autoNext, setAutoNext] = useState(true)
+  const [advancing, setAdvancing] = useState(false)
+  const advanceTimer = useRef<number | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
 
-  useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    setMounted(true)
+    try {
+      if (window.localStorage.getItem(AUTO_NEXT_KEY) === 'off') setAutoNext(false)
+    } catch {}
+  }, [])
+
+  const position = id ? sequence.findIndex((step) => step.id === id) : -1
+  const next = position >= 0 ? sequence[position + 1] : undefined
+  const previous = position > 0 ? sequence[position - 1] : undefined
+
+  // A pending auto-advance belongs to the lead it was set on.
+  useEffect(() => () => {
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current)
+    advanceTimer.current = null
+    setAdvancing(false)
+  }, [id])
+
+  function toggleAutoNext() {
+    const value = !autoNext
+    setAutoNext(value)
+    try {
+      window.localStorage.setItem(AUTO_NEXT_KEY, value ? 'on' : 'off')
+    } catch {}
+    if (!value && advanceTimer.current) {
+      window.clearTimeout(advanceTimer.current)
+      advanceTimer.current = null
+      setAdvancing(false)
+    }
+  }
+
+  function cancelAdvance() {
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current)
+    advanceTimer.current = null
+    setAdvancing(false)
+  }
 
   useEffect(() => {
     if (!id) return
@@ -114,6 +160,9 @@ export default function LeadDrawer({
     closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
+      if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.key === 'ArrowRight' && next) onOpen(next.id)
+      if (event.key === 'ArrowLeft' && previous) onOpen(previous.id)
     }
     document.addEventListener('keydown', onKey)
     const overflow = document.body.style.overflow
@@ -123,12 +172,9 @@ export default function LeadDrawer({
       document.body.style.overflow = overflow
       returnFocus.current?.focus?.()
     }
-  }, [open, mounted, onClose])
+  }, [open, mounted, onClose, onOpen, next, previous])
 
   if (!id || !mounted) return null
-
-  const position = sequence.findIndex((step) => step.id === id)
-  const next = position >= 0 ? sequence[position + 1] : undefined
 
   async function patch(body: Record<string, unknown>, done: string) {
     if (!prospect) return
@@ -289,11 +335,15 @@ export default function LeadDrawer({
                 refreshKey={timelineKey}
                 canEdit={canEdit}
                 phone={prospect.phone}
-                onLogged={(result) => {
+                onLogged={(result, type) => {
                   if (result.prospect) {
                     setProspect((current) => (current ? { ...current, ...result.prospect, stage: result.prospect!.stage as PipelineStage } : current))
                   }
                   onChanged()
+                  if (type === 'call' && autoNext && next) {
+                    setAdvancing(true)
+                    advanceTimer.current = window.setTimeout(() => onOpen(next.id), AUTO_NEXT_DELAY)
+                  }
                 }}
               />
 
@@ -355,6 +405,31 @@ export default function LeadDrawer({
               <span className="max-w-[12rem] truncate">Next: {next.business}</span>
               <span aria-hidden>→</span>
             </button>
+          )}
+          {position >= 0 && sequence.length > 1 && (
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-2 text-xs text-brand-muted">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => previous && onOpen(previous.id)}
+                  disabled={!previous}
+                  aria-label={previous ? `Previous: ${previous.business}` : 'No previous lead'}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-text hover:bg-brand-bg-soft disabled:opacity-30"
+                >
+                  <span aria-hidden>←</span>
+                </button>
+                <span className="tabular-nums" aria-live="polite">
+                  {advancing && next ? `Call logged. Opening ${next.business}…` : `Lead ${position + 1} of ${sequence.length}`}
+                </span>
+                {advancing && (
+                  <button type="button" onClick={cancelAdvance} className="ml-1 font-semibold text-accent-ink hover:underline">Stay</button>
+                )}
+              </div>
+              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={autoNext} onChange={toggleAutoNext} className="h-4 w-4 accent-[#1b1a17]" />
+                Next lead after logging a call
+              </label>
+            </div>
           )}
         </footer>
       </aside>

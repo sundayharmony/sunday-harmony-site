@@ -294,7 +294,8 @@ export default function MarketingPipeline({
   /** Inside the marketing workspace: smaller heading, cards open the lead drawer. */
   embedded?: boolean
   stage?: PipelineStage | ''
-  onOpenProspect?: (id: string) => void
+  /** Gets the visible list in screen order too, so the drawer can step through it lead by lead. */
+  onOpenProspect?: (id: string, sequence?: { id: string; business: string }[]) => void
   refreshKey?: number
 } = {}) {
   const [prospects, setProspects] = useState<ProspectCard[]>([])
@@ -484,6 +485,15 @@ export default function MarketingPipeline({
   }
 
   const showing = filteredProspects.length
+
+  // The order on screen: list order, or column by column on the board.
+  const sequence = useMemo(() => {
+    const rows = view === 'list' ? filteredProspects : laneRows.flatMap(({ stages }) => stages.flatMap((group) => group.rows))
+    const seen = new Set<string>()
+    return rows.filter((row) => !seen.has(row.id) && seen.add(row.id)).map((row) => ({ id: row.id, business: row.business, phone: row.phone }))
+  }, [view, filteredProspects, laneRows])
+  const callable = sequence.filter((row) => row.phone)
+  const openInSequence = onOpenProspect ? (id: string) => onOpenProspect(id, sequence) : undefined
   const total = visibleProspects.length
 
   return (
@@ -665,6 +675,15 @@ export default function MarketingPipeline({
           <p className="text-xs font-medium tabular-nums text-brand-muted">
             {showing === total ? `${total} ${total === 1 ? 'prospect' : 'prospects'}` : `Showing ${showing} of ${total}`}
           </p>
+          {onOpenProspect && callable.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onOpenProspect(callable[0].id, callable)}
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-text px-5 text-sm font-semibold text-white hover:opacity-90"
+            >
+              Call these {callable.length} →
+            </button>
+          )}
           <ViewToggle view={view} onChange={changeView} />
         </div>
       </div>
@@ -684,7 +703,7 @@ export default function MarketingPipeline({
             </p>
           ) : (
             filteredProspects.map((row) => (
-              <ProspectListRow key={row.id} row={row} href={cardHref(row)} onOpen={onOpenProspect} />
+              <ProspectListRow key={row.id} row={row} href={cardHref(row)} onOpen={openInSequence} />
             ))
           )}
         </section>
@@ -755,7 +774,7 @@ export default function MarketingPipeline({
                               key={row.id}
                               row={row}
                               href={cardHref(row)}
-                              onOpen={onOpenProspect}
+                              onOpen={openInSequence}
                               move={{
                                 targets: moveTargets(row),
                                 dragging: drag?.id === row.id,

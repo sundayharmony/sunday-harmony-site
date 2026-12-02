@@ -83,7 +83,7 @@ export default function ProspectActivity({
   prospectId: string
   canEdit: boolean
   phone?: string
-  onLogged?: (result: ActivityResult) => void
+  onLogged?: (result: ActivityResult, type: 'call' | 'note') => void
   autoFocus?: boolean
 }) {
   const [mode, setMode] = useState<'call' | 'note'>('call')
@@ -145,7 +145,7 @@ export default function ProspectActivity({
       setOutcome(null)
       setNote('')
       setFollowTouched(false)
-      onLogged?.(data)
+      onLogged?.(data, mode)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
     } finally {
