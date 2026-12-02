@@ -6,6 +6,9 @@ import CloserBilling from '@/components/admin/CloserBilling'
 import MeetingJoinList from '@/components/admin/MeetingJoinList'
 import ProspectActivity from '@/components/admin/marketing/ProspectActivity'
 import { useCallSequence } from '@/components/admin/marketing/CallSequenceBar'
+import CallButton from '@/components/admin/marketing/CallButton'
+import TalkingPoints from '@/components/admin/marketing/TalkingPoints'
+import type { CallTalkingPoints } from '@/lib/icp-audit'
 import type { JoinableMeeting } from '@/lib/joinable-meetings'
 import { packages } from '@/lib/data'
 import { prospectNoteSections } from '@/lib/prospect-notes'
@@ -260,6 +263,7 @@ export default function ProspectFile({ id }: { id: string }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Prospect | null>(null)
   const [stripePaid, setStripePaid] = useState(false)
+  const [talkingPoints, setTalkingPoints] = useState<CallTalkingPoints | null>(null)
 
   function applyProspect(next: Prospect) {
     setProspect(next)
@@ -304,6 +308,7 @@ export default function ProspectFile({ id }: { id: string }) {
       )
       setWorkspaceConnected(Boolean(data.workspaceConnected))
       setStripePaid(Boolean(data.stripePaid))
+      setTalkingPoints(data.talkingPoints || null)
     })()
   }, [id])
 
@@ -625,7 +630,7 @@ export default function ProspectFile({ id }: { id: string }) {
             {prospect.email ? <a className="text-accent hover:underline" href={`mailto:${prospect.email}`}>{prospect.email}</a> : ''}
           </Fact>
           <Fact label="Phone">
-            {prospect.phone ? <a className="text-accent hover:underline" href={`tel:${prospect.phone}`}>{prospect.phone}</a> : ''}
+            {prospect.phone ? <CallButton phone={prospect.phone} className="inline-flex text-accent hover:underline">{prospect.phone}</CallButton> : ''}
           </Fact>
           <Fact label="Industry">{prospect.industry}</Fact>
           <Fact label="Website">
@@ -671,6 +676,7 @@ export default function ProspectFile({ id }: { id: string }) {
 
       <section className="bg-white border border-brand-border rounded-xl p-4 sm:p-5">
         <h2 className="text-sm font-bold text-brand-text mb-3">Calls and notes</h2>
+        <div className="mb-4"><TalkingPoints points={talkingPoints} /></div>
         <ProspectActivity
           prospectId={prospect.id}
           canEdit={role === 'admin' || role === 'sales_closer' || role === 'lead_procurement'}

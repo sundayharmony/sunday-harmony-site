@@ -11,10 +11,23 @@ import {
 } from '@/lib/marketing-crm'
 import { marketingActor, marketingError } from '@/lib/marketing-http'
 import { requireMarketingSession } from '@/lib/stripe-admin-auth'
+import { buildAudit, callTalkingPoints, type AuditLead } from '@/lib/icp-audit'
+import { getSupabase } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ id: string }> }
+
+/** Call notes from the lead's audit (plain code from public data). Null when the lead has no ICP data. */
+async function talkingPointsFor(id: string) {
+  try {
+    const { data } = await getSupabase().from('leads').select('id, business, location_text, icp_score, icp_data').eq('id', id).maybeSingle()
+    if (!data?.icp_data) return null
+    return callTalkingPoints(buildAudit(data as AuditLead))
+  } catch {
+    return null
+  }
+}
 
 export async function GET(_req: NextRequest, { params }: Params) {
   const session = await requireMarketingSession()
@@ -27,9 +40,10 @@ export async function GET(_req: NextRequest, { params }: Params) {
   if (!prospect || !prospectVisibleToRole(prospect, session.user.role)) {
     return NextResponse.json({ error: 'Prospect not found' }, { status: 404 })
   }
-  const sales = await prospectFileSalesPayload(prospect)
+  const [sales, talkingPoints] = await Promise.all([prospectFileSalesPayload(prospect), talkingPointsFor(id)])
   return NextResponse.json({
     prospect,
+    talkingPoints,
     meetings: sales.meetings,
     meetingHistory: sales.meetingHistory,
     meetingCardState: sales.meetingCardState,

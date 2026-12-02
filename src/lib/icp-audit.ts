@@ -144,3 +144,31 @@ export function verifyAuditToken(token: string, secret = auditSecret()): string 
 export function auditUrl(leadId: string, siteUrl = getPublicSiteUrl()): string {
   return `${siteUrl}/audit/${auditToken(leadId)}`
 }
+
+/** What the closer sees on a call: an opener, up to 3 problems to bring up, one strength, and the package to suggest. */
+export type CallTalkingPoints = {
+  opener: string | null
+  points: string[]
+  strength: string | null
+  pitch: string
+  overall: number | null
+}
+
+export function callTalkingPoints(audit: Audit): CallTalkingPoints {
+  const points = audit.findings.map((f) => f.detail)
+  // Fill from the weakest areas' failed checks when the score gaps are thin.
+  for (const area of [...(audit.areas || [])].sort((a, b) => (a.score ?? 101) - (b.score ?? 101))) {
+    for (const c of area.checks) {
+      if (points.length >= 3) break
+      if (c.status === 'fail' && c.note && !points.includes(c.note)) points.push(c.note)
+    }
+  }
+  const hook = audit.findings[0]?.hook
+  return {
+    opener: hook ? `I put together a free online audit for ${audit.business}, and one thing stood out: ${hook}.` : null,
+    points: points.slice(0, 3),
+    strength: audit.strengths[0] || null,
+    pitch: audit.plan[0]?.name || audit.nextStep.name,
+    overall: audit.overall,
+  }
+}

@@ -7,6 +7,7 @@ import MarketingPipeline from '@/components/admin/MarketingPipeline'
 import MeetingJoinList from '@/components/admin/MeetingJoinList'
 import OutreachConsole from '@/components/admin/OutreachConsole'
 import LeadDrawer, { type DrawerStep } from '@/components/admin/marketing/LeadDrawer'
+import CallButton from '@/components/admin/marketing/CallButton'
 import type { JoinableMeeting } from '@/lib/joinable-meetings'
 import type { AuditSenderStatus } from '@/lib/outreach/audit-schedule'
 import { isPipelineStage, STAGE_LABELS, type MarketingKpiView, type PipelineStage } from '@/lib/marketing-pipeline'
@@ -624,14 +625,14 @@ function QueueRow({ entry, onOpen }: { entry: QueueItem; onOpen: (id: string) =>
         </span>
       </button>
       {callable ? (
-        <a
-          href={`tel:${entry.phone}`}
+        <CallButton
+          phone={entry.phone!}
           onClick={() => onOpen(entry.id)}
           className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand-text px-4 text-sm font-semibold text-white hover:opacity-90"
-          aria-label={`Call ${entry.business}`}
+          label={`Call ${entry.business}`}
         >
           Call
-        </a>
+        </CallButton>
       ) : (
         <button
           type="button"

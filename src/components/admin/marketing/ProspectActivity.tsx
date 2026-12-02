@@ -7,6 +7,10 @@ import {
   type CallOutcome,
   type TimelineEntry,
 } from '@/lib/marketing-workspace'
+import CallButton from '@/components/admin/marketing/CallButton'
+
+/** Outcomes common enough to save on one tap, so the closer moves straight to the next lead. */
+const ONE_TAP: ReadonlySet<CallOutcome> = new Set<CallOutcome>(['no_answer', 'voicemail'])
 
 export type ActivityResult = {
   prospect?: { id: string; stage: string; followUpAt: string | null }
@@ -87,7 +91,8 @@ export default function ProspectActivity({
   autoFocus?: boolean
 }) {
   const [mode, setMode] = useState<'call' | 'note'>('call')
-  const [outcome, setOutcome] = useState<CallOutcome | null>(null)
+  const [chosen, setOutcome] = useState<CallOutcome | null>(null)
+  const outcome = chosen
   const [note, setNote] = useState('')
   const [followUp, setFollowUp] = useState('')
   const [followTouched, setFollowTouched] = useState(false)
@@ -124,7 +129,8 @@ export default function ProspectActivity({
     setFollowUp(suggested ? localInput(suggested) : '')
   }, [suggested, followTouched])
 
-  async function submit() {
+  async function submit(quick?: CallOutcome) {
+    const outcome = quick ?? chosen
     if (mode === 'call' && !outcome) return
     if (mode === 'note' && !note.trim()) return
     setSaving(true)
@@ -132,7 +138,7 @@ export default function ProspectActivity({
     setMessage('')
     try {
       // Untouched: the server books the outcome's default follow-up (the same one shown here).
-      const followUpAt = followTouched ? (followUp ? new Date(followUp).toISOString() : null) : undefined
+      const followUpAt = followTouched && !quick ? (followUp ? new Date(followUp).toISOString() : null) : undefined
       const res = await fetch(`/api/admin/pipeline/${prospectId}/activity`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -173,7 +179,7 @@ export default function ProspectActivity({
               ))}
             </div>
             {mode === 'call' && phone && (
-              <a href={`tel:${phone}`} className="text-sm font-semibold text-accent-ink hover:underline">{phone}</a>
+              <CallButton phone={phone} className="inline-flex text-sm font-semibold text-accent-ink hover:underline">{phone}</CallButton>
             )}
           </div>
 
@@ -187,7 +193,8 @@ export default function ProspectActivity({
                     type="button"
                     autoFocus={autoFocus && index === 0}
                     aria-pressed={outcome === option.key}
-                    onClick={() => setOutcome(option.key)}
+                    disabled={saving}
+                    onClick={() => (ONE_TAP.has(option.key) ? void submit(option.key) : setOutcome(option.key))}
                     className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition ${
                       outcome === option.key
                         ? 'border-brand-text bg-brand-text text-white'
@@ -195,6 +202,7 @@ export default function ProspectActivity({
                     }`}
                   >
                     {option.label}
+                    {ONE_TAP.has(option.key) && <span className="block text-[11px] font-normal opacity-70">Saves now</span>}
                   </button>
                 ))}
               </div>

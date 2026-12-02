@@ -48,3 +48,16 @@ export function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
   return Boolean(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))
 }
+
+/** US number as +1XXXXXXXXXX, or null if it isn't a 10-digit US number. */
+export function usE164(phone: string): string | null {
+  const digits = phone.replace(/\D/g, '')
+  const ten = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits
+  return ten.length === 10 ? `+1${ten}` : null
+}
+
+/** Opens the Google Voice web dialer with the number filled in (the signed-in Voice account calls). */
+export function googleVoiceUrl(phone: string): string | null {
+  const e164 = usE164(phone)
+  return e164 ? `https://voice.google.com/u/0/calls?a=nc,${encodeURIComponent(e164)}` : null
+}

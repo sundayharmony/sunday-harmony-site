@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import EmailComposer from '@/components/admin/marketing/EmailComposer'
+import CallButton from '@/components/admin/marketing/CallButton'
+import TalkingPoints from '@/components/admin/marketing/TalkingPoints'
+import type { CallTalkingPoints } from '@/lib/icp-audit'
 import ProspectActivity from '@/components/admin/marketing/ProspectActivity'
 import { formatWhen } from '@/components/admin/marketing/ProspectActivity'
 import { prospectNoteSections } from '@/lib/prospect-notes'
@@ -78,6 +81,7 @@ export default function LeadDrawer({
   const [workspaceConnected, setWorkspaceConnected] = useState(false)
   const [composing, setComposing] = useState(false)
   const [timelineKey, setTimelineKey] = useState(0)
+  const [talkingPoints, setTalkingPoints] = useState<CallTalkingPoints | null>(null)
   const [autoNext, setAutoNext] = useState(true)
   const [advancing, setAdvancing] = useState(false)
   const advanceTimer = useRef<number | null>(null)
@@ -126,6 +130,7 @@ export default function LeadDrawer({
     if (!id) return
     let cancelled = false
     setProspect(null)
+    setTalkingPoints(null)
     setError('')
     setNotice('')
     setComposing(false)
@@ -136,6 +141,7 @@ export default function LeadDrawer({
         if (!res.ok) setError(typeof data.error === 'string' ? data.error : 'Could not open this lead.')
         else {
           setProspect(data.prospect)
+          setTalkingPoints(data.talkingPoints || null)
           setWorkspaceConnected(Boolean(data.workspaceConnected))
         }
       })
@@ -238,7 +244,7 @@ export default function LeadDrawer({
           {prospect && (
             <div className="mt-4 flex flex-wrap gap-2">
               {prospect.phone && (
-                <a href={`tel:${prospect.phone}`} className={`${pill} bg-brand-text text-white`}>Call {prospect.phone}</a>
+                <CallButton phone={prospect.phone} className={`${pill} bg-brand-text text-white`}>Call {prospect.phone}</CallButton>
               )}
               {prospect.email && (canEdit ? (
                 <button
@@ -323,6 +329,8 @@ export default function LeadDrawer({
                   {notice && <p className="text-sm text-brand-muted sm:col-span-2" role="status">{notice}</p>}
                 </section>
               )}
+
+              <TalkingPoints points={talkingPoints} />
 
               <ProspectActivity
                 prospectId={prospect.id}
