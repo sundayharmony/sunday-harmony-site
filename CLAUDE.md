@@ -27,9 +27,9 @@ Read by every Claude Code session in this repo. Mirrors the Sunday Harmony Proje
 - Never claim "150+ businesses served" or "4+ years of experience" (removed as inaccurate). No made-up stats, reviews or testimonials.
 - No local-city claim; we serve the whole US.
 
-## Ideal customer (for lead scoring and outreach)
-Established US service business, high-margin or high-ticket ($300+ sale or repeat), 2+ years open, 4.3★+ with 30+ Google reviews, and a visible online gap (no/broken site, weak Google profile, mismatched brand). Lower fit: pizzerias, diners, bakeries, coffee shops, single-chair barbers/nail salons. Disqualify: unclaimed listings, corporate-branded franchises, unreachable owners.
-Score out of 100: industry 25 · reviews 20 · visible gap 20 · pays for software/ads 15 · size 10 · owner reachable 10. **70+ call then email · 50–69 email only · under 50 don't contact.**
+## Ideal customer (ICP v2, 2026-12-02; mirrors Project doc `claude/sunday-harmony-icp.md`)
+A real, operating US small business **missing what we sell**: no Google Business page, no real website (Facebook/booking/free-builder pages don't count), an outdated site, or a weak Google profile. **Not a fit:** a clean, mobile-friendly site plus an active Google page plus active socials. **Disqualify:** closed, corporate franchises, no phone and no email. No review requirement.
+Score out of 100 (`src/lib/icp-score.ts`): online gap 45 · reachable 20 (phone 12, email 8) · industry 20 · can pay 15. **60+ top fit · under 60 fit · no gap = not a fit.** Every fit lead with a phone is on the call list; every fit lead with a working email gets the audit email.
 
 ## Design rules (source of truth: BRAND.md, `src/styles/globals.css`, `tailwind.config.ts`, `src/lib/brand-tokens.ts`)
 - Cream pages `#fbf7f0`, paper cards `#fffdf8`, hairlines `#e6dbc6`. No pure white pages, grey gradients, grids or glows.
