@@ -27,10 +27,14 @@ export async function GET(request: NextRequest) {
   const db = getSupabase()
   const lead = request.nextUrl.searchParams.get('lead')
   const limit = Math.min(6, Math.max(1, Number(request.nextUrl.searchParams.get('limit')) || 3))
+  // MC 2026-12-01: everyone with an email gets the audit, so ?withEmail=1 also covers "don't contact" leads.
+  const withEmail = request.nextUrl.searchParams.get('withEmail') === '1'
+  const bands = withEmail ? ['call', 'email', 'no_contact'] : ['call', 'email']
   let query = db.from('leads').select('id, google_place_id, website, location_text, icp_data')
   query = lead
     ? query.eq('id', lead)
-    : query.eq('lead_type', 'marketing_lead').in('icp_band', ['call', 'email']).is('icp_data->audit', null).order('icp_score', { ascending: false }).limit(limit)
+    : query.eq('lead_type', 'marketing_lead').in('icp_band', bands).is('icp_data->audit', null).order('icp_score', { ascending: false }).limit(limit)
+  if (withEmail && !lead) query = query.not('email', 'is', null)
   const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
@@ -44,11 +48,13 @@ export async function GET(request: NextRequest) {
     }
   })
 
-  const { count } = await db
+  let remaining = db
     .from('leads')
     .select('id', { count: 'exact', head: true })
     .eq('lead_type', 'marketing_lead')
-    .in('icp_band', ['call', 'email'])
+    .in('icp_band', bands)
     .is('icp_data->audit', null)
+  if (withEmail) remaining = remaining.not('email', 'is', null)
+  const { count } = await remaining
   return NextResponse.json({ ok: true, processed: outcomes.length, outcomes, remaining: count ?? null })
 }
