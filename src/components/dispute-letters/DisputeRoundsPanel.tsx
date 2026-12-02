@@ -18,13 +18,25 @@ import {
 import { BUREAU_LABELS } from '@/lib/dispute-letters/types'
 import { backfillHistoricalRound1, confirmLetterPackageSent, downloadLetterPdfs, resetApplicationDisputeLetters } from '@/lib/dispute-letters/client-api'
 
-export default function DisputeRoundsPanel({ applicationId }: { applicationId: string }) {
+export default function DisputeRoundsPanel({
+  applicationId,
+  sessionId = null,
+}: {
+  applicationId: string
+  /** The report open on screen; its round's letters are shown by default. */
+  sessionId?: string | null
+}) {
   const [snapshot, setSnapshot] = useState<DisputeLifecycleSnapshot | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [cfpbEscalations, setCfpbEscalations] = useState<DisputeCfpbEscalationRow[]>([])
   const [cfpbSelected, setCfpbSelected] = useState<string[]>([])
   const [cfpbDraft, setCfpbDraft] = useState('')
+  const [pickedRoundId, setPickedRoundId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setPickedRoundId(null)
+  }, [sessionId])
 
   const load = useCallback(async () => {
     setError('')
@@ -75,6 +87,23 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
     () => snapshot?.notYetDisputed ?? notYetDisputedFromItems(snapshot?.items || []),
     [snapshot?.items, snapshot?.notYetDisputed]
   )
+
+  function packageForRound(round: DisputeRoundRow): LetterPackageSnapshot | null {
+    if (!snapshot) return null
+    return (
+      snapshot.packages?.find((row) => row.package.round_id === round.id && row.package.is_active) ||
+      snapshot.packages?.find((row) => row.package.round_id === round.id) ||
+      (snapshot.activeRound?.id === round.id ? snapshot.activePackage : null) ||
+      null
+    )
+  }
+
+  // Round whose letters are shown: the one tapped, else the open report's latest round, else the newest.
+  const shownRound: DisputeRoundRow | null = snapshot
+    ? snapshot.rounds.find((r) => r.id === pickedRoundId) ||
+      [...snapshot.rounds].reverse().find((r) => sessionId && r.session_id === sessionId) ||
+      snapshot.activeRound
+    : null
 
   async function patch(body: Record<string, unknown>) {
     setBusy(true)
@@ -256,22 +285,22 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
       {error && <p className="text-sm text-brand-red">{error}</p>}
 
       <div className="space-y-3">
+        {snapshot.rounds.length > 1 && (
+          <p className="text-xs text-brand-dim">Tap a round to see its letters.</p>
+        )}
         {snapshot.rounds.length === 0 ? (
           <span className="text-sm text-brand-dim">No rounds opened yet.</span>
         ) : (
           snapshot.rounds.map((round, index) => {
-            const pkg =
-              snapshot.packages?.find((row) => row.package.round_id === round.id && row.package.is_active) ||
-              snapshot.packages?.find((row) => row.package.round_id === round.id) ||
-              (snapshot.activeRound?.id === round.id ? snapshot.activePackage : null) ||
-              null
+            const pkg = packageForRound(round)
             return (
             <RoundCard
               key={round.id}
               round={round}
               label={roundLabels[index]}
               pkg={pkg}
-              active={snapshot.activeRound?.id === round.id}
+              active={shownRound?.id === round.id}
+              onSelect={() => setPickedRoundId(round.id)}
               sendProgress={
                 snapshot.activeRound?.id === round.id ? progress : undefined
               }
@@ -282,8 +311,8 @@ export default function DisputeRoundsPanel({ applicationId }: { applicationId: s
       </div>
 
       <LetterPackageCard
-        pkg={snapshot.activePackage}
-        sessionId={snapshot.activeRound?.session_id || null}
+        pkg={shownRound ? packageForRound(shownRound) : snapshot.activePackage}
+        sessionId={shownRound?.session_id || snapshot.activeRound?.session_id || null}
         busy={busy}
         onRefresh={() => void load()}
         onError={setError}
@@ -397,20 +426,32 @@ function RoundCard({
   label,
   pkg,
   active,
+  onSelect,
   sendProgress,
 }: {
   round: DisputeRoundRow
   label?: string
   pkg: LetterPackageSnapshot | null
   active: boolean
+  onSelect: () => void
   sendProgress?: { selected: number; sent: number; complete: boolean }
 }) {
   const deadlineDays = daysUntilDeadline(round.deadline_at)
 
   return (
     <div
-      className={`rounded-lg border px-3 py-3 text-xs ${
-        active ? 'border-accent bg-accent/10' : 'border-brand-border bg-neutral-50'
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect()
+        }
+      }}
+      aria-pressed={active}
+      className={`min-h-[44px] cursor-pointer rounded-lg border px-3 py-3 text-xs transition-[border-color,background-color] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        active ? 'border-accent bg-accent/10' : 'border-brand-border bg-neutral-50 hover:border-accent'
       }`}
     >
       <div className="font-bold text-brand-text">

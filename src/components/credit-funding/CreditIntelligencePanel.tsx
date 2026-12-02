@@ -786,7 +786,7 @@ export default function CreditIntelligencePanel({
         </div>
       )}
 
-      {section !== 'analysis' && <DisputeRoundsPanel applicationId={applicationId} />}
+      {section !== 'analysis' && <DisputeRoundsPanel applicationId={applicationId} sessionId={activeId} />}
 
       {view === 'letters' && activeId && activeSession?.status === 'ready' ? (
         <DisputeLettersWorkflow
