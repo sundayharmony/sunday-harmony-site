@@ -522,7 +522,10 @@ function LetterPackageCard({
   const allSent = pkg.allSent
   const members = pkg.members
 
-  const letterIds = members.map((member) => member.letter_id).filter((id): id is string => Boolean(id))
+  // One letter can cover many accounts; count and download each letter once.
+  const letterIds = [
+    ...new Set(members.map((member) => member.letter_id).filter((id): id is string => Boolean(id))),
+  ]
 
   async function downloadPdfs() {
     if (!sessionId || !letterIds.length) return
