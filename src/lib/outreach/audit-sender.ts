@@ -3,6 +3,7 @@
 import { buildAudit, auditUrl, type AuditLead } from '@/lib/icp-audit'
 import { readWorkspaceThread, sendWorkspaceRawMime, workspaceGmailSendReady } from '@/lib/google-workspace'
 import { legacyLeadStatusForStage, marketingStatusForStage, stageFromStorage, stageToStorage } from '@/lib/marketing-pipeline'
+import { collectDeepAudit } from '@/lib/icp-deep-audit'
 import { getSupabase } from '@/lib/supabase'
 import { envKillSwitchOn, mailingAddressIsValid } from './activation'
 import { easternDay, isSendDay, shouldPauseForBounces, warmupCap } from './audit-schedule'
@@ -121,6 +122,25 @@ async function checkBounces(limit: number): Promise<{ checked: number; bounced: 
     }
   }
   return { checked: (data || []).length, bounced }
+}
+
+async function ensureAudit(lead: LeadRow): Promise<boolean> {
+  const places = (process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_API_KEY || '').trim()
+  const pagespeed = (process.env.GOOGLE_API_KEY || process.env.GOOGLE_PLACES_API_KEY || '').trim()
+  if (!places) return false
+  const db = getSupabase()
+  const { data } = await db.from('leads').select('google_place_id, website, location_text').eq('id', lead.id).maybeSingle()
+  if (!data) return false
+  try {
+    const audit = await collectDeepAudit(data as { google_place_id: string | null; website: string | null; location_text: string | null }, { places, pagespeed })
+    const icp = { ...((lead.icp_data as Record<string, unknown>) || {}), audit }
+    const { error } = await db.from('leads').update({ icp_data: icp }).eq('id', lead.id)
+    if (error) return false
+    lead.icp_data = icp as LeadRow['icp_data']
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function sendOne(input: {
@@ -257,7 +277,6 @@ export async function runAuditSender(opts: { now?: Date; force?: boolean; deadli
       // 'no_contact' now means not a fit (already has a clean site and Google page); disqualified stays out.
       .in('icp_band', ['call', 'email'])
       .not('email', 'is', null)
-      .not('icp_data->audit', 'is', null)
       .is('replied_at', null)
       .order('icp_score', { ascending: false })
       .limit(budget + 200)
@@ -268,6 +287,11 @@ export async function runAuditSender(opts: { now?: Date; force?: boolean; deadli
       const email = normalizeEmail(lead.email || '')
       if (!email) { skip('bad_email'); continue }
       if (opts.dryRun) { skip('dry_run_step1'); budget -= 1; continue }
+      if (!(lead.icp_data as { audit?: unknown } | null)?.audit) {
+        // New leads (daily finder) get their full audit right before their first email.
+        const ready = await ensureAudit(lead)
+        if (!ready) { skip('audit_failed'); continue }
+      }
       const outcome = await sendOne({ lead, step: 1, email, threadId: null, firstSubject: null })
       if (outcome === 'sent') { summary.sent.step1 += 1; budget -= 1 } else skip(outcome)
     }

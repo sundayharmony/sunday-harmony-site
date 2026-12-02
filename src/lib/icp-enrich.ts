@@ -78,7 +78,7 @@ async function lookupPlace(lead: LeadForIcp, key: string): Promise<IcpEnrichment
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 
 /** ok: readable page · blocked: answers but shows bots a challenge (site works) · dead: no answer or 404/5xx. */
-async function getHtml(url: string): Promise<{ state: 'ok' | 'blocked' | 'dead'; html: string; finalUrl: string }> {
+export async function getHtml(url: string): Promise<{ state: 'ok' | 'blocked' | 'dead'; html: string; finalUrl: string }> {
   try {
     const response = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8_000) })
     const html = (await response.text()).slice(0, 400_000)
@@ -100,7 +100,7 @@ function hostOf(url: string | null): string | null {
   }
 }
 
-async function hasMx(email: string): Promise<boolean> {
+export async function hasMx(email: string): Promise<boolean> {
   try {
     return (await dns.resolveMx(email.split('@')[1])).length > 0
   } catch {
