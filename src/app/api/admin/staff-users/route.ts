@@ -6,6 +6,7 @@ import { validatePassword } from '@/lib/auth-password'
 import {
   generateTempPassword,
   issueAndSendCreditManagerSetupEmail,
+  staffAccountTitle,
 } from '@/lib/credit-manager-onboarding'
 
 export const dynamic = 'force-dynamic'
@@ -83,13 +84,7 @@ export async function POST(req: NextRequest) {
 
   let emailSent = false
   try {
-    const title = role === 'lead_procurement'
-      ? 'Lead Procurement'
-      : role === 'sales_closer'
-        ? 'Sales Closer'
-        : role === 'client_relations'
-          ? 'Client Relations'
-          : 'Credit Manager'
+    const title = staffAccountTitle(role)
     const result = await issueAndSendCreditManagerSetupEmail(user, title)
     emailSent = result.emailSent
   } catch (err) {
