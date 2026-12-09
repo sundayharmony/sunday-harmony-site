@@ -86,21 +86,19 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
 
   // Deleting the user row ends their access: the JWT callback re-checks the
   // user within a few minutes and expires the session when the row is gone.
-  // leads.assigned_user_id has no foreign key, so clear it here.
+  const ok = await deleteUser(id)
+  if (!ok) {
+    return NextResponse.json({ error: 'Failed to remove this person' }, { status: 500 })
+  }
+
+  // leads.assigned_user_id has no foreign key, so clear it after the delete
+  // succeeds (a failed delete must not leave their leads unassigned).
   if (isMarketingRole(user.role)) {
     const { error: unassignError } = await getSupabase()
       .from('leads')
       .update({ assigned_user_id: null })
       .eq('assigned_user_id', id)
-    if (unassignError) {
-      console.error('unassign leads error:', unassignError)
-      return NextResponse.json({ error: 'Could not unassign their leads' }, { status: 500 })
-    }
-  }
-
-  const ok = await deleteUser(id)
-  if (!ok) {
-    return NextResponse.json({ error: 'Failed to remove this person' }, { status: 500 })
+    if (unassignError) console.error('unassign leads after removal error:', unassignError)
   }
 
   logActivity({
