@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/stripe-admin-auth'
+import { getSupabase } from '@/lib/supabase'
 import { deleteUser, getUserByEmail, getUserById, logActivity, updateUser } from '@/lib/db'
+import { isMarketingRole } from '@/lib/marketing-pipeline'
+
+function isManagedStaffRole(role?: string | null) {
+  return role === 'credit_manager' || isMarketingRole(role)
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -15,8 +21,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   if (!user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 })
   }
-  if (user.role !== 'credit_manager') {
-    return NextResponse.json({ error: 'Only credit manager accounts can be edited here' }, { status: 403 })
+  if (!isManagedStaffRole(user.role)) {
+    return NextResponse.json({ error: 'Only team accounts can be edited here' }, { status: 403 })
   }
 
   const body = await req.json()
@@ -39,9 +45,13 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     }
   }
 
-  const updated = await updateUser(id, { name, email })
+  // Marketing members can move between marketing roles; credit managers keep theirs.
+  const role =
+    isMarketingRole(user.role) && isMarketingRole(body.role) ? body.role : user.role
+
+  const updated = await updateUser(id, { name, email, role })
   if (!updated) {
-    return NextResponse.json({ error: 'Failed to update credit expert' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to update this person' }, { status: 500 })
   }
 
   logActivity({
@@ -49,7 +59,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     entity_type: 'user',
     entity_id: id,
     actor_email: session.user.email || 'admin',
-    details: `Updated credit manager ${name} (${email})`,
+    details: `Updated ${role} ${name} (${email})`,
   })
 
   return NextResponse.json({
@@ -70,13 +80,25 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
   if (!user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 })
   }
-  if (user.role !== 'credit_manager') {
-    return NextResponse.json({ error: 'Only credit manager accounts can be removed here' }, { status: 403 })
+  if (!isManagedStaffRole(user.role)) {
+    return NextResponse.json({ error: 'Only team accounts can be removed here' }, { status: 403 })
   }
 
+  // Deleting the user row ends their access: the JWT callback re-checks the
+  // user within a few minutes and expires the session when the row is gone.
   const ok = await deleteUser(id)
   if (!ok) {
-    return NextResponse.json({ error: 'Failed to remove credit expert' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to remove this person' }, { status: 500 })
+  }
+
+  // leads.assigned_user_id has no foreign key, so clear it after the delete
+  // succeeds (a failed delete must not leave their leads unassigned).
+  if (isMarketingRole(user.role)) {
+    const { error: unassignError } = await getSupabase()
+      .from('leads')
+      .update({ assigned_user_id: null })
+      .eq('assigned_user_id', id)
+    if (unassignError) console.error('unassign leads after removal error:', unassignError)
   }
 
   logActivity({
@@ -84,7 +106,7 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
     entity_type: 'user',
     entity_id: id,
     actor_email: session.user.email || 'admin',
-    details: `Removed credit manager ${user.name} (${user.email})`,
+    details: `Removed ${user.role} ${user.name} (${user.email})`,
   })
 
   return NextResponse.json({ success: true })
