@@ -78,6 +78,7 @@ export default function CloserBilling({
             client={client}
             adminView
             marketingOnly
+            canCancel={false}
             onUpdated={() => void load('GET')}
           />
         </div>

@@ -23,6 +23,10 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     )
   }
+  // Sales closers may resume a subscription but never cancel one.
+  if (action !== 'resume' && auth.role !== 'admin') {
+    return NextResponse.json({ error: 'Only an admin can cancel a subscription.' }, { status: 403 })
+  }
 
   const result = await withStripeHandler(() => cancelSubscription(auth.clientId, action))
   if (result instanceof NextResponse) return result

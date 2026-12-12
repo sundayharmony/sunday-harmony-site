@@ -26,6 +26,14 @@ describe('Area 10 Stripe billing security', () => {
     assert.match(source('src/components/billing/BillingPanel.tsx'), /marketingOnly/)
   })
 
+  it('lets only an admin cancel a subscription; closers may only resume', () => {
+    const auth = source('src/lib/billing-access.ts')
+    assert.match(auth, /role: 'sales_closer'/)
+    const cancel = source('src/app/api/billing/cancel/route.ts')
+    assert.match(cancel, /action !== 'resume' && auth\.role !== 'admin'/)
+    assert.match(source('src/components/admin/CloserBilling.tsx'), /canCancel=\{false\}/)
+  })
+
   it('rate limits client-callable billing routes with durable storage', () => {
     const setupIntent = source('src/app/api/billing/setup-intent/route.ts')
     const saveCard = source('src/app/api/billing/save-card/route.ts')

@@ -59,11 +59,14 @@ export default function BillingPanel({
   client,
   adminView = false,
   marketingOnly = false,
+  canCancel = true,
   onUpdated,
 }: {
   client: BillingPanelClient
   adminView?: boolean
   marketingOnly?: boolean
+  /** False hides the cancel buttons (sales closers can't cancel; the API also blocks it). */
+  canCancel?: boolean
   onUpdated?: () => void
 }) {
   if (marketingOnly && usesCreditRepairBilling(client)) {
@@ -87,6 +90,7 @@ export default function BillingPanel({
       client={client}
       adminView={adminView}
       marketingOnly={marketingOnly}
+      canCancel={canCancel}
       onUpdated={onUpdated}
     />
   )
@@ -96,11 +100,14 @@ function MarketingBillingPanel({
   client,
   adminView = false,
   marketingOnly = false,
+  canCancel = true,
   onUpdated,
 }: {
   client: BillingPanelClient
   adminView?: boolean
   marketingOnly?: boolean
+  /** False hides the cancel buttons (sales closers can't cancel; the API also blocks it). */
+  canCancel?: boolean
   onUpdated?: () => void
 }) {
   const [packageKey, setPackageKey] = useState<BillingPackageKey>(currentBillingPackage(client))
@@ -622,7 +629,7 @@ function MarketingBillingPanel({
 
       {adminView && client.stripe_subscription_id?.trim() && !clientOnFree && (
         <div className="flex flex-wrap gap-2 pt-2 border-t border-brand-border">
-          {!cancelAtPeriodEnd && (
+          {canCancel && !cancelAtPeriodEnd && (
             <button
               type="button"
               disabled={busy !== null}
@@ -642,17 +649,19 @@ function MarketingBillingPanel({
               Resume subscription
             </button>
           )}
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => {
-              if (!window.confirm('Cancel subscription immediately?')) return
-              void runCancel('cancel_immediately')
-            }}
-            className="px-2 py-1.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-800 disabled:opacity-50"
-          >
-            Cancel now
-          </button>
+          {canCancel && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                if (!window.confirm('Cancel subscription immediately?')) return
+                void runCancel('cancel_immediately')
+              }}
+              className="px-2 py-1.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-800 disabled:opacity-50"
+            >
+              Cancel now
+            </button>
+          )}
           {adminView && (
             <button
               type="button"
