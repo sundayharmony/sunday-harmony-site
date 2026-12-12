@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/stripe-admin-auth'
+import { formatConsultationWhen } from '@/lib/consultation-slots'
 import { getClientById, getLeadById, getUserByEmail, createNotification, logActivity } from '@/lib/db'
 import {
   createMeeting,
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
     entity_type: entityType,
     entity_id: entityId,
     actor_email: session.user.email || 'admin',
-    details: `Meeting scheduled: ${meeting.title} at ${new Date(meeting.scheduled_at).toLocaleString()}`,
+    details: `Meeting scheduled: ${meeting.title} at ${formatConsultationWhen(new Date(meeting.scheduled_at), 'America/New_York')}`,
   })
 
   let recipientEmail: string | undefined
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
           <h2 style="color:#b8943f">Your Meeting Is Scheduled</h2>
           <p>Hi ${escHtml(recipientName)},</p>
           <p><strong>${escHtml(meeting.title)}</strong></p>
-          <p>Date: ${escHtml(new Date(meeting.scheduled_at).toLocaleString())}</p>
+          <p>Date: ${escHtml(formatConsultationWhen(new Date(meeting.scheduled_at), 'America/New_York'))}</p>
           <p>Duration: ${meeting.duration_minutes} minutes</p>
           ${meeting.assigned_staff ? `<p>With: ${escHtml(meeting.assigned_staff)}</p>` : ''}
           ${meetLink ? `<p><a href="${escHtml(meetLink)}" style="color:#b8943f;font-weight:bold">Join Google Meet</a></p>` : ''}
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
       await createNotification({
         user_id: user.id,
         title: 'Meeting Scheduled',
-        message: `${meeting.title} on ${new Date(meeting.scheduled_at).toLocaleDateString()}`,
+        message: `${meeting.title} on ${new Date(meeting.scheduled_at).toLocaleDateString('en-US', { timeZone: 'America/New_York' })}`,
         type: 'info',
         link: '/dashboard/meetings',
       })

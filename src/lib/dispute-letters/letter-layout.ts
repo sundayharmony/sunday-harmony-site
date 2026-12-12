@@ -188,7 +188,7 @@ function extractLetterDate(body: string): string {
   for (const line of body.split('\n').slice(0, 8)) {
     if (DATE_LINE_RE.test(line.trim())) return line.trim()
   }
-  return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 }
 
 /** Same structure the Python formatter uses for .docx / HTML / preview. */
