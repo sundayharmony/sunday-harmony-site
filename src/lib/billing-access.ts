@@ -9,6 +9,8 @@ export type BillingAuth = {
   clientId: string
   /** Staff acting on a client file. True for admin and for a closer billing their own marketing client. */
   isAdmin: boolean
+  /** Signed-in role. Only 'admin' may cancel a subscription. */
+  role: 'admin' | 'sales_closer' | 'client'
   actorEmail: string
 }
 
@@ -43,7 +45,7 @@ export async function authorizeBillingClient(
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
-    return { clientId, isAdmin: true, actorEmail }
+    return { clientId, isAdmin: true, role: 'admin', actorEmail }
   }
 
   if (session.user.role === 'sales_closer') {
@@ -54,7 +56,7 @@ export async function authorizeBillingClient(
     if (!(await salesCloserOwnsClient(clientId))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
-    return { clientId, isAdmin: true, actorEmail }
+    return { clientId, isAdmin: true, role: 'sales_closer', actorEmail }
   }
 
   if (session.user.role === 'client') {
@@ -69,7 +71,7 @@ export async function authorizeBillingClient(
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
-    return { clientId, isAdmin: false, actorEmail }
+    return { clientId, isAdmin: false, role: 'client', actorEmail }
   }
 
   return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
