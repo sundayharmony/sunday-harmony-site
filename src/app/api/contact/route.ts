@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     if (!human.ok) return turnstileFailureResponse(human)
 
     // Last name is optional; never show "undefined" in the subject or activity log.
-    const fullName = [firstName, lastName].filter((part) => typeof part === 'string' && part.trim()).join(' ')
+    const fullName = [firstName, lastName].map((part) => (typeof part === 'string' ? part.trim() : '')).filter(Boolean).join(' ')
 
     // Send email if SMTP is configured. Failures must not block lead persistence.
     if (isEmailConfigured()) {
