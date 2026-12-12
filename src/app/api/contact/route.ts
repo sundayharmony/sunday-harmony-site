@@ -73,22 +73,13 @@ export async function POST(req: NextRequest) {
     const human = await verifyTurnstile({ token: readTurnstileToken(body), action: 'contact', remoteIp: ip })
     if (!human.ok) return turnstileFailureResponse(human)
 
-    // Log the submission (always works, even without email config)
-    const submission = {
-      firstName,
-      lastName,
-      email,
-      phone,
-      business,
-      service,
-      message,
-      timestamp: new Date().toISOString(),
-    }
+    // Last name is optional; never show "undefined" in the subject or activity log.
+    const fullName = [firstName, lastName].map((part) => (typeof part === 'string' ? part.trim() : '')).filter(Boolean).join(' ')
 
     // Send email if SMTP is configured. Failures must not block lead persistence.
     if (isEmailConfigured()) {
       const subject = sanitizeEmailSubjectPart(
-        `New Lead: ${firstName} ${lastName} from ${business}`,
+        `New Lead: ${fullName} from ${business}`,
         200
       )
 
@@ -104,13 +95,13 @@ export async function POST(req: NextRequest) {
               New Contact Form Submission
             </h2>
             <table style="width:100%;border-collapse:collapse">
-              <tr><td style="padding:8px 0;font-weight:bold;color:#666">Name</td><td style="padding:8px 0">${escHtml(firstName)} ${escHtml(lastName)}</td></tr>
+              <tr><td style="padding:8px 0;font-weight:bold;color:#666">Name</td><td style="padding:8px 0">${escHtml(fullName)}</td></tr>
               <tr><td style="padding:8px 0;font-weight:bold;color:#666">Email</td><td style="padding:8px 0"><a href="mailto:${escHtml(email)}">${escHtml(email)}</a></td></tr>
               <tr><td style="padding:8px 0;font-weight:bold;color:#666">Phone</td><td style="padding:8px 0">${phone ? `<a href="tel:${escHtml(phone)}">${escHtml(phone)}</a>` : 'Not provided'}</td></tr>
               <tr><td style="padding:8px 0;font-weight:bold;color:#666">Business</td><td style="padding:8px 0">${escHtml(business)}</td></tr>
               <tr><td style="padding:8px 0;font-weight:bold;color:#666">Service</td><td style="padding:8px 0">${service ? escHtml(service) : 'Not specified'}</td></tr>
               <tr><td style="padding:8px 0;font-weight:bold;color:#666">Message</td><td style="padding:8px 0">${message ? escHtml(message) : 'No message'}</td></tr>
-              <tr><td style="padding:8px 0;font-weight:bold;color:#666">Submitted</td><td style="padding:8px 0">${new Date().toLocaleString()}</td></tr>
+              <tr><td style="padding:8px 0;font-weight:bold;color:#666">Submitted</td><td style="padding:8px 0">${new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })} ET</td></tr>
             </table>
             <p style="margin-top:20px;padding:12px;background:#f8f6f0;border-radius:8px;font-size:13px;color:#666">
               This lead came from the Sunday Harmony website contact form. Reply directly to this email to respond to ${escHtml(firstName)}.
@@ -155,7 +146,7 @@ export async function POST(req: NextRequest) {
           entity_type: 'lead',
           entity_id: lead.id,
           actor_email: email,
-          details: `New marketing lead from contact form: ${firstName} ${lastName} (${business})`,
+          details: `New marketing lead from contact form: ${fullName} (${business})`,
         })
         const { enqueueImportedLeadsBestEffort } = await import('@/lib/outreach/import-hook')
         await enqueueImportedLeadsBestEffort([lead as unknown as Record<string, unknown>], 'lead-created')
