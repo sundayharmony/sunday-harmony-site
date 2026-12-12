@@ -4,6 +4,8 @@
 CREATE TABLE IF NOT EXISTS public.leads (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid()
 );
+ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.leads FROM anon, authenticated, PUBLIC;
 
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS consultation_booked_at TIMESTAMPTZ;
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
