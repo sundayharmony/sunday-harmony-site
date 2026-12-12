@@ -430,7 +430,7 @@ async function sendSignatureConfirmationEmails(doc: ServiceDocument): Promise<vo
       <p>Hi ${escHtml(doc.client_name.split(' ')[0])},</p>
       <p>Thank you for signing the ${docTypeLabel.toLowerCase()} for <strong>${escHtml(doc.business_name)}</strong>.</p>
       <p>Document number: <strong>${escHtml(doc.document_number)}</strong></p>
-      <p>Signed on: ${new Date(doc.signed_at!).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+      <p>Signed on: ${new Date(doc.signed_at!).toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' })}</p>
       <p>You can view your documents anytime in your client dashboard.</p>
       <div style="text-align:center;margin:24px 0">
         <a href="${siteUrl}/dashboard" style="background:#c9a96e;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">
@@ -459,7 +459,7 @@ async function sendSignatureConfirmationEmails(doc: ServiceDocument): Promise<vo
       <p><strong>Business:</strong> ${escHtml(doc.business_name)}</p>
       <p><strong>Document:</strong> ${escHtml(doc.document_number)}</p>
       <p><strong>Package:</strong> ${escHtml(doc.package_tier)} - $${doc.package_price.toLocaleString()}${doc.price_type === 'monthly' ? '/mo' : ''}</p>
-      <p><strong>Signed:</strong> ${new Date(doc.signed_at!).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+      <p><strong>Signed:</strong> ${new Date(doc.signed_at!).toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' })}</p>
       <div style="text-align:center;margin:24px 0">
         <a href="${siteUrl}/admin/sales-kit" style="background:#c9a96e;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">
           View in Admin
