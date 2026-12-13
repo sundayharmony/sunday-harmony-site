@@ -26,15 +26,17 @@ _PRIORITY_ORDER: dict[RepairPriority, int] = {
 # An all-zero late count ("Times late 30/60/90: 0/0/0") is a clean record too; older
 # reads saved it on every account, which made every account look late.
 _POSITIVE_LATE_PATTERN = re.compile(
-    r"never\s+late|no\s+late(?:\s+payments?)?|\bnot\s+late\b|"
-    r"(?:times\s+)?(?:30/60/90\s+(?:days\s+)?)?late(?:\s+30/60/90)?\s*:?\s*0\s*/\s*0\s*/\s*0\b",
+    r"never late|no late(?: payments?)?|\bnot late\b|"
+    r"(?:times )?(?:30/60/90 (?:days )?)?late(?: 30/60/90)? ?:? ?0 ?/ ?0 ?/ ?0\b",
     re.I,
 )
+_SPACE_RUN = re.compile(r"\s+")
 
 
 def strip_positive_late(text: str) -> str:
     """Text with clean payment-history phrases removed, so "late" only matches real lates."""
-    return _POSITIVE_LATE_PATTERN.sub(" ", text or "")
+    # Whitespace is collapsed first so the pattern needs no unbounded \s runs.
+    return _POSITIVE_LATE_PATTERN.sub(" ", _SPACE_RUN.sub(" ", text or ""))
 _RESOLVED_DISPUTE_PATTERN = re.compile(
     r"(?:previously\s+(?:in\s+)?)?dispute.{0,80}?(?:now\s+)?resolved",
     re.I | re.S,
@@ -110,7 +112,7 @@ def is_negative_tradeline(tl: Tradeline) -> bool:
     # when the words "past due" never appear in the status/remarks blob.
     if has_nonzero_past_due(tl):
         return True
-    blob = _POSITIVE_LATE_PATTERN.sub(" ", _blob(tl))
+    blob = strip_positive_late(_blob(tl))
     blob = _RESOLVED_DISPUTE_PATTERN.sub(" ", blob)
     return bool(_DEROG_PATTERN.search(blob))
 
@@ -143,7 +145,7 @@ def classify_category(tl: Tradeline) -> str:
         return "inquiry"
     if is_closed_tradeline(tl) and is_negative_tradeline(tl):
         return "closed_derogatory"
-    if re.search(r"\blate\b|delinquent", _POSITIVE_LATE_PATTERN.sub(" ", blob)):
+    if re.search(r"\blate\b|delinquent", strip_positive_late(blob)):
         return "late_payment"
     if "balance_mismatch" in tl.legal_flags:
         return "bureau_mismatch"
