@@ -9,6 +9,7 @@ import {
   getServiceDocument,
   type ServiceDocument,
 } from '@/lib/service-documents'
+import { parseSignatureInput } from '@/lib/signature-input'
 
 async function getDocumentForRequest(
   id: string,
@@ -122,10 +123,9 @@ export async function POST(
   }
 
   try {
-    const body = await request.json()
-    
-    if (!body.signature || !body.signatureType) {
-      return NextResponse.json({ error: 'Signature is required' }, { status: 400 })
+    const parsed = parseSignatureInput(await request.json())
+    if ('error' in parsed) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
 
     // Get client IP
@@ -135,8 +135,8 @@ export async function POST(
     const clientIp = forwarded?.split(',')[0]?.trim() || realIp || 'unknown'
 
     const result = await signDocument(id, {
-      signature: body.signature,
-      signatureType: body.signatureType,
+      signature: parsed.signature,
+      signatureType: parsed.signatureType,
       clientIp,
     })
 
