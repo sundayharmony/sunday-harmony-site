@@ -129,27 +129,33 @@ export default function AccountSettingsPanel({
         )}
         <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
           <div>
-            <label className="block text-xs font-semibold text-brand-muted mb-1.5">Current Password</label>
+            <label htmlFor="current-password" className="block text-xs font-semibold text-brand-muted mb-1.5">Current Password</label>
             <input
+              id="current-password"
               type="password"
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className="w-full py-3 px-4 bg-neutral-50 border border-brand-border rounded-lg text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-brand-muted mb-1.5">New Password</label>
+            <label htmlFor="new-password" className="block text-xs font-semibold text-brand-muted mb-1.5">New Password</label>
             <input
+              id="new-password"
               type="password"
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full py-3 px-4 bg-neutral-50 border border-brand-border rounded-lg text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-brand-muted mb-1.5">Confirm New Password</label>
+            <label htmlFor="confirm-new-password" className="block text-xs font-semibold text-brand-muted mb-1.5">Confirm New Password</label>
             <input
+              id="confirm-new-password"
               type="password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full py-3 px-4 bg-neutral-50 border border-brand-border rounded-lg text-sm"

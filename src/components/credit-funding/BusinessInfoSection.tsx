@@ -118,16 +118,16 @@ export default function BusinessInfoSection({ profile, onChange, errors }: Props
           {errors.yearEstablished && <p className="text-xs text-brand-red mt-1">{errors.yearEstablished}</p>}
         </div>
         <div>
-          <label className={labelClass}>Number of Employees</label>
-          <input className={inputClass} value={profile.numberOfEmployees || ''} onChange={(e) => set('numberOfEmployees', e.target.value)} />
+          <label className={labelClass} htmlFor={bpf('numberOfEmployees')}>Number of Employees</label>
+          <input id={bpf('numberOfEmployees')} className={inputClass} value={profile.numberOfEmployees || ''} onChange={(e) => set('numberOfEmployees', e.target.value)} />
         </div>
         <div>
-          <label className={labelClass}>Annual Revenue</label>
-          <input className={inputClass} placeholder="$" value={profile.annualRevenue || ''} onChange={(e) => set('annualRevenue', e.target.value)} />
+          <label className={labelClass} htmlFor={bpf('annualRevenue')}>Annual Revenue</label>
+          <input id={bpf('annualRevenue')} className={inputClass} placeholder="$" value={profile.annualRevenue || ''} onChange={(e) => set('annualRevenue', e.target.value)} />
         </div>
         <div className="sm:col-span-2">
-          <label className={labelClass}>Business Description</label>
-          <textarea className={`${inputClass} min-h-[80px]`} value={profile.businessDescription || ''} onChange={(e) => set('businessDescription', e.target.value)} />
+          <label className={labelClass} htmlFor={bpf('businessDescription')}>Business Description</label>
+          <textarea id={bpf('businessDescription')} className={`${inputClass} min-h-[80px]`} value={profile.businessDescription || ''} onChange={(e) => set('businessDescription', e.target.value)} />
         </div>
       </div>
     </div>
