@@ -673,20 +673,16 @@ def _jpeg_size(data: bytes) -> tuple[int, int] | None:
     return None
 
 
+# Enclosed ID / mail / SSN card copies print a little bigger than a credit card
+# (3.37 x 2.125 in) to save ink while staying legible. Aspect ratio is kept.
+ENCLOSURE_MAX_WIDTH_IN = 3.75
+ENCLOSURE_MAX_HEIGHT_IN = 3.5
+
+
 def _picture_dimensions(data: bytes):
     from docx.shared import Inches
 
-    max_w, max_h = 6.0, 4.2
-    size = _png_size(data) or _jpeg_size(data)
-    if not size:
-        return Inches(max_w), None
-    width_px, height_px = size
-    aspect = height_px / width_px
-    width = max_w
-    height = width * aspect
-    if height > max_h:
-        height = max_h
-        width = height / aspect
+    width, height = _picture_size_inches(data)
     return Inches(width), Inches(height)
 
 
@@ -959,17 +955,14 @@ def _add_enclosure_picture_streams(document, streams: list[BytesIO]) -> None:
         fmt.line_spacing_rule = WD_LINE_SPACING.SINGLE
         run = para.add_run()
         width, height = _picture_dimensions(data)
-        if height is None:
-            run.add_picture(stream, width=width)
-        else:
-            run.add_picture(stream, width=width, height=height)
+        run.add_picture(stream, width=width, height=height)
 
 
 def _picture_size_inches(data: bytes) -> tuple[float, float]:
-    max_w, max_h = 6.0, 4.2
+    max_w, max_h = ENCLOSURE_MAX_WIDTH_IN, ENCLOSURE_MAX_HEIGHT_IN
     size = _png_size(data) or _jpeg_size(data)
     if not size:
-        return max_w, max_h * 0.75
+        return max_w, max_w * 0.63
     width_px, height_px = size
     aspect = height_px / max(width_px, 1)
     width = max_w

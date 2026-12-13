@@ -222,3 +222,21 @@ def test_dob_and_ssn_stay_out_of_the_header():
     assert "Date of Birth" not in head and "Social Security" not in head
     assert "Date of Birth: January 1, 1980" in body
     assert "Social Security Number: 000-00-0000" in body
+
+
+def test_enclosure_images_print_a_bit_bigger_than_a_credit_card():
+    from PIL import Image as PILImage
+
+    from app.services.letter_formatter import _picture_size_inches
+
+    def png(w: int, h: int) -> bytes:
+        buf = BytesIO()
+        PILImage.new("RGB", (w, h), "white").save(buf, format="PNG")
+        return buf.getvalue()
+
+    # Landscape ID card (credit-card ratio): full 3.75 in wide, ratio kept.
+    w, h = _picture_size_inches(png(1012, 638))
+    assert w == 3.75 and abs(h - 3.75 * 638 / 1012) < 0.01
+    # Portrait photo of mail: capped by height, ratio kept.
+    w, h = _picture_size_inches(png(900, 1200))
+    assert h == 3.5 and abs(w - 3.5 * 900 / 1200) < 0.01
