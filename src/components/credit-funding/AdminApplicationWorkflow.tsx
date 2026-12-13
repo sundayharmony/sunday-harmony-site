@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { WorkflowStepStrip } from '@/components/credit-funding/WorkflowStepStrip'
 import { buildWorkflowSteps, type WorkflowHistoryItem } from '@/lib/credit-funding-workflow-steps'
@@ -57,6 +57,7 @@ export default function AdminApplicationWorkflow({
   pendingDocCount = 0,
   needsFunding = false,
 }: Props) {
+  const fid = useId()
   const [manualStatus, setManualStatus] = useState(currentStatus)
   const [attachments, setAttachments] = useState<WorkflowAttachment[]>([])
   const [attachmentError, setAttachmentError] = useState('')
@@ -208,8 +209,8 @@ export default function AdminApplicationWorkflow({
 
         <div className="mt-3 space-y-3">
           <div>
-            <label className="text-xs font-semibold text-brand-dim">Note for client (optional)</label>
-            <textarea
+            <label htmlFor={`${fid}-note`} className="text-xs font-semibold text-brand-dim">Note for client (optional)</label>
+            <textarea id={`${fid}-note`}
               className={`${inputClass} mt-1 min-h-[72px] resize-y`}
               placeholder="Included in the client portal and email when you notify them"
               value={statusNotes}
@@ -219,11 +220,11 @@ export default function AdminApplicationWorkflow({
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-brand-dim">Attach documents (optional)</label>
+            <label htmlFor={`${fid}-files`} className="text-xs font-semibold text-brand-dim">Attach documents (optional)</label>
             <p className="text-[11px] text-brand-dim mt-0.5 mb-1.5">
               PDF, JPG, PNG, or TXT — up to 5 files. Shared in portal and referenced in email.
             </p>
-            <input
+            <input id={`${fid}-files`}
               ref={fileInputRef}
               type="file"
               accept=".pdf,.jpg,.jpeg,.png,.txt"
@@ -252,8 +253,8 @@ export default function AdminApplicationWorkflow({
                       </button>
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-brand-dim">Title</label>
-                      <input
+                      <label htmlFor={`${fid}-title-${index}`} className="text-[11px] font-semibold text-brand-dim">Title</label>
+                      <input id={`${fid}-title-${index}`}
                         type="text"
                         value={attachment.title}
                         onChange={(e) => updateAttachmentTitle(index, e.target.value)}
@@ -353,6 +354,7 @@ export default function AdminApplicationWorkflow({
         <div className="mt-2 flex flex-wrap gap-2 items-end">
           <div className="flex-1 min-w-[180px]">
             <select
+              aria-label="Status"
               className={inputClass}
               value={manualStatus}
               disabled={saving}

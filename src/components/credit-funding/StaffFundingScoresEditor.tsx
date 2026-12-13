@@ -1,5 +1,7 @@
 'use client'
 
+import { useId } from 'react'
+
 import type { FundingScores } from '@/lib/credit-funding-types'
 
 const inputClass = 'w-full py-2 px-3 bg-neutral-50 border border-brand-border rounded-lg text-sm'
@@ -24,6 +26,7 @@ export default function StaffFundingScoresEditor({
   /** Optional advisory line from Credit Intelligence for context */
   engineHint?: string | null
 }) {
+  const fid = useId()
   return (
     <div className="rounded-xl border border-brand-border bg-white px-4 py-5 space-y-4">
       <div>
@@ -42,8 +45,8 @@ export default function StaffFundingScoresEditor({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {SCORE_FIELDS.map(({ key, label }) => (
           <div key={key}>
-            <label className="text-xs font-semibold text-brand-dim">{label}</label>
-            <input
+            <label htmlFor={`${fid}-${key}`} className="text-xs font-semibold text-brand-dim">{label}</label>
+            <input id={`${fid}-${key}`}
               type="number"
               min={0}
               max={100}
@@ -61,8 +64,8 @@ export default function StaffFundingScoresEditor({
       </div>
 
       <div>
-        <label className="text-xs font-semibold text-brand-dim">Estimated funding range</label>
-        <input
+        <label htmlFor={`${fid}-range`} className="text-xs font-semibold text-brand-dim">Estimated funding range</label>
+        <input id={`${fid}-range`}
           className={inputClass}
           placeholder="e.g. $50,000 – $150,000"
           value={fundingScores.estimated_range || ''}
@@ -71,8 +74,8 @@ export default function StaffFundingScoresEditor({
       </div>
 
       <div>
-        <label className="text-xs font-semibold text-brand-dim">Recommended programs (comma-separated)</label>
-        <input
+        <label htmlFor={`${fid}-programs`} className="text-xs font-semibold text-brand-dim">Recommended programs (comma-separated)</label>
+        <input id={`${fid}-programs`}
           className={inputClass}
           value={(fundingScores.recommended_programs || []).join(', ')}
           onChange={(e) =>
@@ -88,8 +91,8 @@ export default function StaffFundingScoresEditor({
       </div>
 
       <div>
-        <label className="text-xs font-semibold text-brand-dim">Specialist recommendations</label>
-        <textarea
+        <label htmlFor={`${fid}-recommendations`} className="text-xs font-semibold text-brand-dim">Specialist recommendations</label>
+        <textarea id={`${fid}-recommendations`}
           className={`${inputClass} min-h-[100px]`}
           value={fundingScores.specialist_notes || ''}
           onChange={(e) => onChange({ ...fundingScores, specialist_notes: e.target.value })}

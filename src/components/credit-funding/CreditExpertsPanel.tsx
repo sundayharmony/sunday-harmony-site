@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 
 interface CreditExpert {
   id: string
@@ -15,6 +15,7 @@ type ExpertForm = { name: string; email: string }
 const emptyForm: ExpertForm = { name: '', email: '' }
 
 export default function CreditExpertsPanel({ defaultExpanded = false }: { defaultExpanded?: boolean }) {
+  const fid = useId()
   const [experts, setExperts] = useState<CreditExpert[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -185,8 +186,8 @@ export default function CreditExpertsPanel({ defaultExpanded = false }: { defaul
                 A password setup email with a one-time code will be sent automatically.
               </p>
               <div>
-                <label className="block text-xs font-semibold text-brand-dim mb-1">Full name</label>
-                <input
+                <label htmlFor={`${fid}-new-name`} className="block text-xs font-semibold text-brand-dim mb-1">Full name</label>
+                <input id={`${fid}-new-name`}
                   type="text"
                   required
                   value={addForm.name}
@@ -195,8 +196,8 @@ export default function CreditExpertsPanel({ defaultExpanded = false }: { defaul
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-brand-dim mb-1">Email</label>
-                <input
+                <label htmlFor={`${fid}-new-email`} className="block text-xs font-semibold text-brand-dim mb-1">Email</label>
+                <input id={`${fid}-new-email`}
                   type="email"
                   required
                   value={addForm.email}
@@ -270,8 +271,8 @@ export default function CreditExpertsPanel({ defaultExpanded = false }: { defaul
             <h3 className="text-lg font-bold text-brand-text mb-4">Edit credit expert</h3>
             <form onSubmit={handleEdit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-brand-dim mb-1">Full name</label>
-                <input
+                <label htmlFor={`${fid}-edit-name`} className="block text-xs font-semibold text-brand-dim mb-1">Full name</label>
+                <input id={`${fid}-edit-name`}
                   type="text"
                   required
                   value={editForm.name}
@@ -280,8 +281,8 @@ export default function CreditExpertsPanel({ defaultExpanded = false }: { defaul
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-brand-dim mb-1">Email</label>
-                <input
+                <label htmlFor={`${fid}-edit-email`} className="block text-xs font-semibold text-brand-dim mb-1">Email</label>
+                <input id={`${fid}-edit-email`}
                   type="email"
                   required
                   value={editForm.email}
