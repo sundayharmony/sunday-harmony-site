@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import BusinessInfoSection from '@/components/credit-funding/BusinessInfoSection'
 import SsnInputField from '@/components/credit-funding/SsnInputField'
 import {
@@ -171,6 +171,7 @@ export default function StaffDraftEditor({
   onSaved,
   onFinalized,
 }: Props) {
+  const fid = useId()
   const isAdminIntake = mode === 'admin-intake'
   const [form, setForm] = useState<DraftFormState>(emptyForm)
   const [documents, setDocuments] = useState<UploadedDoc[]>([])
@@ -450,28 +451,28 @@ export default function StaffDraftEditor({
       <fieldset disabled={!editable || saving} className="space-y-6 disabled:opacity-70">
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <label className={labelClass}>Full legal name *</label>
-            <input className={inputClass} value={form.fullName} onChange={(e) => update('fullName', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-fullName`}>Full legal name *</label>
+            <input id={`${fid}-fullName`} className={inputClass} value={form.fullName} onChange={(e) => update('fullName', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Email *</label>
-            <input className={inputClass} type="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-email`}>Email *</label>
+            <input id={`${fid}-email`} className={inputClass} type="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Phone</label>
-            <input className={inputClass} value={form.phone} onChange={(e) => update('phone', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-phone`}>Phone</label>
+            <input id={`${fid}-phone`} className={inputClass} value={form.phone} onChange={(e) => update('phone', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Date of birth {secretsOnFile.dateOfBirthSet ? '(on file)' : ''}</label>
-            <input className={inputClass} type="date" value={form.dateOfBirth} onChange={(e) => update('dateOfBirth', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-dateOfBirth`}>Date of birth {secretsOnFile.dateOfBirthSet ? '(on file)' : ''}</label>
+            <input id={`${fid}-dateOfBirth`} className={inputClass} type="date" value={form.dateOfBirth} onChange={(e) => update('dateOfBirth', e.target.value)} />
           </div>
           <div>
             <label className={labelClass}>SSN {secretsOnFile.ssnSet ? '(on file — leave blank to keep)' : ''}</label>
             <SsnInputField value={form.ssn} onChange={(v) => update('ssn', v)} className={inputClass} />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelClass}>Referred by</label>
-            <input
+            <label className={labelClass} htmlFor={`${fid}-referredBy`}>Referred by</label>
+            <input id={`${fid}-referredBy`}
               className={inputClass}
               value={form.referredBy}
               placeholder="Name of the person who referred you"
@@ -479,27 +480,27 @@ export default function StaffDraftEditor({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelClass}>Address</label>
-            <input className={inputClass} value={form.address} onChange={(e) => update('address', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-address`}>Address</label>
+            <input id={`${fid}-address`} className={inputClass} value={form.address} onChange={(e) => update('address', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>City</label>
-            <input className={inputClass} value={form.city} onChange={(e) => update('city', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-city`}>City</label>
+            <input id={`${fid}-city`} className={inputClass} value={form.city} onChange={(e) => update('city', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>State</label>
-            <input className={inputClass} maxLength={2} value={form.state} onChange={(e) => update('state', e.target.value.toUpperCase())} />
+            <label className={labelClass} htmlFor={`${fid}-state`}>State</label>
+            <input id={`${fid}-state`} className={inputClass} maxLength={2} value={form.state} onChange={(e) => update('state', e.target.value.toUpperCase())} />
           </div>
           <div>
-            <label className={labelClass}>ZIP</label>
-            <input className={inputClass} value={form.zipCode} onChange={(e) => update('zipCode', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-zipCode`}>ZIP</label>
+            <input id={`${fid}-zipCode`} className={inputClass} value={form.zipCode} onChange={(e) => update('zipCode', e.target.value)} />
           </div>
         </section>
 
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className={labelClass}>Credit provider</label>
-            <select className={inputClass} value={form.selectedCreditProvider} onChange={(e) => update('selectedCreditProvider', e.target.value)}>
+            <label className={labelClass} htmlFor={`${fid}-selectedCreditProvider`}>Credit provider</label>
+            <select id={`${fid}-selectedCreditProvider`} className={inputClass} value={form.selectedCreditProvider} onChange={(e) => update('selectedCreditProvider', e.target.value)}>
               <option value="">Select…</option>
               {CREDIT_PROVIDERS.map((p) => (
                 <option key={p} value={p}>{p}</option>
@@ -507,28 +508,29 @@ export default function StaffDraftEditor({
             </select>
           </div>
           <div>
-            <label className={labelClass}>Provider username {secretsOnFile.providerUsernameSet ? '(on file)' : ''}</label>
-            <input className={inputClass} value={form.providerUsername} onChange={(e) => update('providerUsername', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-providerUsername`}>Provider username {secretsOnFile.providerUsernameSet ? '(on file)' : ''}</label>
+            <input id={`${fid}-providerUsername`} className={inputClass} value={form.providerUsername} onChange={(e) => update('providerUsername', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Provider password {secretsOnFile.providerPasswordSet ? '(leave blank to keep)' : ''}</label>
-            <input className={inputClass} type="password" value={form.providerPassword} onChange={(e) => update('providerPassword', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-providerPassword`}>Provider password {secretsOnFile.providerPasswordSet ? '(leave blank to keep)' : ''}</label>
+            <input id={`${fid}-providerPassword`} className={inputClass} type="password" value={form.providerPassword} onChange={(e) => update('providerPassword', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Experian email</label>
-            <input className={inputClass} value={form.experianEmail} onChange={(e) => update('experianEmail', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-experianEmail`}>Experian email</label>
+            <input id={`${fid}-experianEmail`} className={inputClass} value={form.experianEmail} onChange={(e) => update('experianEmail', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Experian password {secretsOnFile.experianPasswordSet ? '(leave blank to keep)' : ''}</label>
-            <input className={inputClass} type="password" value={form.experianPassword} onChange={(e) => update('experianPassword', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-experianPassword`}>Experian password {secretsOnFile.experianPasswordSet ? '(leave blank to keep)' : ''}</label>
+            <input id={`${fid}-experianPassword`} className={inputClass} type="password" value={form.experianPassword} onChange={(e) => update('experianPassword', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Experian security question answer {secretsOnFile.experianSecurityAnswerSet ? '(leave blank to keep)' : ''}</label>
-            <input className={inputClass} type="text" autoComplete="off" value={form.experianSecurityAnswer} onChange={(e) => update('experianSecurityAnswer', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-experianSecurityAnswer`}>Experian security question answer {secretsOnFile.experianSecurityAnswerSet ? '(leave blank to keep)' : ''}</label>
+            <input id={`${fid}-experianSecurityAnswer`} className={inputClass} type="text" autoComplete="off" value={form.experianSecurityAnswer} onChange={(e) => update('experianSecurityAnswer', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Experian 4-digit code {secretsOnFile.experianPinSet ? '(leave blank to keep)' : ''}</label>
+            <label className={labelClass} htmlFor={`${fid}-experianPin`}>Experian 4-digit code {secretsOnFile.experianPinSet ? '(leave blank to keep)' : ''}</label>
             <input
+              id={`${fid}-experianPin`}
               className={inputClass}
               type="text"
               inputMode="numeric"
@@ -539,19 +541,19 @@ export default function StaffDraftEditor({
             />
           </div>
           <div>
-            <label className={labelClass}>CFPB email</label>
-            <input className={inputClass} value={form.cfpbEmail} onChange={(e) => update('cfpbEmail', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-cfpbEmail`}>CFPB email</label>
+            <input id={`${fid}-cfpbEmail`} className={inputClass} value={form.cfpbEmail} onChange={(e) => update('cfpbEmail', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>CFPB password {secretsOnFile.cfpbPasswordSet ? '(leave blank to keep)' : ''}</label>
-            <input className={inputClass} type="password" value={form.cfpbPassword} onChange={(e) => update('cfpbPassword', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-cfpbPassword`}>CFPB password {secretsOnFile.cfpbPasswordSet ? '(leave blank to keep)' : ''}</label>
+            <input id={`${fid}-cfpbPassword`} className={inputClass} type="password" value={form.cfpbPassword} onChange={(e) => update('cfpbPassword', e.target.value)} />
           </div>
         </section>
 
         <section className="space-y-3">
           <div>
-            <label className={labelClass}>Primary credit goals</label>
-            <textarea className={`${inputClass} min-h-[80px]`} value={form.primaryCreditGoalsText} onChange={(e) => update('primaryCreditGoalsText', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-primaryCreditGoalsText`}>Primary credit goals</label>
+            <textarea id={`${fid}-primaryCreditGoalsText`} className={`${inputClass} min-h-[80px]`} value={form.primaryCreditGoalsText} onChange={(e) => update('primaryCreditGoalsText', e.target.value)} />
           </div>
           <div className="flex flex-wrap gap-2">
             {CREDIT_GOAL_OPTIONS.map((goal) => (
@@ -574,12 +576,12 @@ export default function StaffDraftEditor({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className={labelClass}>Funding amount</label>
-              <input className={inputClass} value={form.fundingAmount} onChange={(e) => update('fundingAmount', e.target.value)} />
+              <label className={labelClass} htmlFor={`${fid}-fundingAmount`}>Funding amount</label>
+              <input id={`${fid}-fundingAmount`} className={inputClass} value={form.fundingAmount} onChange={(e) => update('fundingAmount', e.target.value)} />
             </div>
             <div>
-              <label className={labelClass}>Funding use</label>
-              <select className={inputClass} value={form.fundingUse} onChange={(e) => update('fundingUse', e.target.value)}>
+              <label className={labelClass} htmlFor={`${fid}-fundingUse`}>Funding use</label>
+              <select id={`${fid}-fundingUse`} className={inputClass} value={form.fundingUse} onChange={(e) => update('fundingUse', e.target.value)}>
                 <option value="">Select…</option>
                 <option value="Personal">Personal</option>
                 <option value="Business">Business</option>
@@ -587,8 +589,8 @@ export default function StaffDraftEditor({
               </select>
             </div>
             <div>
-              <label className={labelClass}>Timeframe</label>
-              <select className={inputClass} value={form.fundingTimeframe} onChange={(e) => update('fundingTimeframe', e.target.value)}>
+              <label className={labelClass} htmlFor={`${fid}-fundingTimeframe`}>Timeframe</label>
+              <select id={`${fid}-fundingTimeframe`} className={inputClass} value={form.fundingTimeframe} onChange={(e) => update('fundingTimeframe', e.target.value)}>
                 <option value="">Select…</option>
                 {FUNDING_TIMEFRAMES.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -602,13 +604,13 @@ export default function StaffDraftEditor({
           </label>
           {form.ownsBusiness && (
             <div>
-              <label className={labelClass}>Business name</label>
-              <input className={inputClass} value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
+              <label className={labelClass} htmlFor={`${fid}-businessName`}>Business name</label>
+              <input id={`${fid}-businessName`} className={inputClass} value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
             </div>
           )}
           <div>
-            <label className={labelClass}>Notes</label>
-            <textarea className={`${inputClass} min-h-[70px]`} value={form.goalsNotes} onChange={(e) => update('goalsNotes', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-goalsNotes`}>Notes</label>
+            <textarea id={`${fid}-goalsNotes`} className={`${inputClass} min-h-[70px]`} value={form.goalsNotes} onChange={(e) => update('goalsNotes', e.target.value)} />
           </div>
         </section>
 
@@ -662,12 +664,12 @@ export default function StaffDraftEditor({
 
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className={labelClass}>Typed signature {secretsOnFile.typedSignatureSet ? '(on file)' : ''}</label>
-            <input className={inputClass} value={form.typedSignature} onChange={(e) => update('typedSignature', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-typedSignature`}>Typed signature {secretsOnFile.typedSignatureSet ? '(on file)' : ''}</label>
+            <input id={`${fid}-typedSignature`} className={inputClass} value={form.typedSignature} onChange={(e) => update('typedSignature', e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Signature date</label>
-            <input className={inputClass} type="date" value={form.signatureDate} onChange={(e) => update('signatureDate', e.target.value)} />
+            <label className={labelClass} htmlFor={`${fid}-signatureDate`}>Signature date</label>
+            <input id={`${fid}-signatureDate`} className={inputClass} type="date" value={form.signatureDate} onChange={(e) => update('signatureDate', e.target.value)} />
           </div>
           <label className="inline-flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.consent.accurateInfo} onChange={(e) => update('consent', { ...form.consent, accurateInfo: e.target.checked })} />
@@ -687,8 +689,9 @@ export default function StaffDraftEditor({
       <div className="space-y-3 border-t border-brand-border pt-4">
         {editable && !isAdminIntake && (
           <div>
-            <label className={labelClass}>Message for client finish email (optional)</label>
+            <label className={labelClass} htmlFor={`${fid}-personalMessage`}>Message for client finish email (optional)</label>
             <textarea
+              id={`${fid}-personalMessage`}
               className={`${inputClass} min-h-[70px]`}
               value={personalMessage}
               onChange={(e) => setPersonalMessage(e.target.value)}
