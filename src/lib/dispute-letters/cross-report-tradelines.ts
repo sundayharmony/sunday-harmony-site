@@ -1,7 +1,5 @@
 import { isProvisionalCreditor } from '@/lib/dispute-letters/gemini-report-read'
-import type { BureauCode, DisputeSessionListItem, Tradeline } from '@/lib/dispute-letters/types'
-
-const BUREAUS: BureauCode[] = ['TUC', 'EXP', 'EQF']
+import type { DisputeSessionListItem, Tradeline } from '@/lib/dispute-letters/types'
 
 /** Collapse masked account ids so 601100XXXXXX matches across bureau PDFs. */
 export function accountMatchKey(tl: Pick<Tradeline, 'account_tu' | 'account_exp' | 'account_eqf'>): string {
@@ -26,21 +24,13 @@ export function creditorQuality(name: string): number {
   return letters.length * 10 - slashPenalty
 }
 
-function unionBureaus(...lists: Array<BureauCode[] | undefined>): BureauCode[] {
-  const found = new Set<BureauCode>()
-  for (const list of lists) {
-    for (const bureau of list || []) {
-      const code = String(bureau).toUpperCase() as BureauCode
-      if (BUREAUS.includes(code)) found.add(code)
-    }
-  }
-  return BUREAUS.filter((b) => found.has(b))
-}
-
 /**
  * When staff uploads TU + EXP + EQF as separate sessions, Health still opens one
- * session. Carry better creditor names and union bureau tags from sibling reports
- * matched by account number (same pattern as score merge across reports).
+ * session. Carry better creditor names from sibling reports matched by account number.
+ *
+ * Bureau tags and account numbers stay this report's own. Health saves these rows back
+ * into the open report, so borrowing a sibling's bureaus relabeled a single-bureau
+ * upload as 3-bureau and pointed its letters at bureaus it never covered.
  */
 export function enrichTradelinesAcrossReports(
   primary: Tradeline[],
@@ -70,26 +60,7 @@ export function enrichTradelinesAcrossReports(
         ? (bestName?.creditor || row.creditor)
         : row.creditor
 
-    const bureaus = unionBureaus(
-      row.bureaus,
-      ...matches.map((m) => m.bureaus),
-      row.dispute_bureaus,
-      ...matches.map((m) => m.dispute_bureaus)
-    )
-    const disputeBureaus = unionBureaus(row.dispute_bureaus?.length ? row.dispute_bureaus : row.bureaus, bureaus)
-
-    if (nextCreditor === row.creditor && bureaus.join() === (row.bureaus || []).join()) {
-      return row
-    }
-
-    return {
-      ...row,
-      creditor: nextCreditor,
-      bureaus,
-      dispute_bureaus: disputeBureaus.length ? disputeBureaus : bureaus,
-      account_tu: row.account_tu || matches.find((m) => m.account_tu)?.account_tu || '',
-      account_exp: row.account_exp || matches.find((m) => m.account_exp)?.account_exp || '',
-      account_eqf: row.account_eqf || matches.find((m) => m.account_eqf)?.account_eqf || '',
-    }
+    if (nextCreditor === row.creditor) return row
+    return { ...row, creditor: nextCreditor }
   })
 }

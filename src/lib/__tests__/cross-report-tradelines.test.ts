@@ -79,7 +79,7 @@ describe('cross-report tradeline enrichment', () => {
     )
   })
 
-  it('prefers fuller creditor names and unions bureau tags', () => {
+  it('prefers fuller creditor names but keeps this report\'s own bureaus', () => {
     assert.ok(creditorQuality('DISCOVERCARD') > creditorQuality('DISCOVER C'))
     assert.ok(creditorQuality('CAPITAL ONE') > creditorQuality('CAP ONE'))
     assert.equal(creditorQuality('Unnamed · Credit Card 601100XXXXXX'), 0)
@@ -134,8 +134,12 @@ describe('cross-report tradeline enrichment', () => {
     const discover = enriched.find((t) => t.id === 'eqf-discover')
     const cap = enriched.find((t) => t.id === 'eqf-cap')
     assert.equal(discover?.creditor, 'DISCOVERCARD')
-    assert.deepEqual(discover?.bureaus, ['TUC', 'EXP', 'EQF'])
+    // A sibling report must not relabel this single-bureau upload (it was turning into 3-bureau).
+    assert.deepEqual(discover?.bureaus, ['EQF'])
+    assert.deepEqual(discover?.dispute_bureaus, ['EQF'])
+    assert.equal(discover?.account_tu, '')
+    assert.equal(discover?.account_exp, '')
     assert.equal(cap?.creditor, 'CAPITAL ONE')
-    assert.deepEqual(cap?.bureaus, ['TUC', 'EQF'])
+    assert.deepEqual(cap?.bureaus, ['EQF'])
   })
 })
