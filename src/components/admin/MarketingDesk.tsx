@@ -8,6 +8,7 @@ import MeetingJoinList from '@/components/admin/MeetingJoinList'
 import OutreachConsole from '@/components/admin/OutreachConsole'
 import LeadDrawer, { type DrawerStep } from '@/components/admin/marketing/LeadDrawer'
 import CallButton from '@/components/admin/marketing/CallButton'
+import { shortContactName } from '@/lib/display-name'
 import type { JoinableMeeting } from '@/lib/joinable-meetings'
 import type { AuditSenderStatus } from '@/lib/outreach/audit-schedule'
 import { isPipelineStage, STAGE_LABELS, type MarketingKpiView, type PipelineStage } from '@/lib/marketing-pipeline'
@@ -601,27 +602,35 @@ function QueueSection({ group, onOpen }: { group: QueueGroup; onOpen: (id: strin
 
 function QueueRow({ entry, onOpen }: { entry: QueueItem; onOpen: (id: string) => void }) {
   const callable = Boolean(entry.phone) && entry.kind !== 'onboarding'
+  const contact = shortContactName(entry.contactName)
+  const business = entry.business.trim() || contact || 'Unnamed lead'
+  const stage = STAGE_LABELS[entry.stage]
   return (
     <li className="flex items-center gap-3 px-4 py-3 transition hover:bg-brand-bg sm:px-5">
-      <button type="button" onClick={() => onOpen(entry.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <button
+        type="button"
+        onClick={() => onOpen(entry.id)}
+        title={entry.contactName && entry.contactName !== contact ? entry.contactName : undefined}
+        className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden text-left"
+      >
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${entry.urgent ? 'bg-brand-text text-white' : 'bg-accent-soft text-brand-text'}`}
           aria-hidden
         >
-          {entry.business.charAt(0).toUpperCase()}
+          {business.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-brand-text">{entry.business}</span>
+          <span className="block truncate text-sm font-semibold text-brand-text">{business}</span>
           <span className={`block truncate text-xs ${entry.urgent ? 'font-semibold text-brand-red' : 'text-brand-muted'}`}>
             {entry.reason}
           </span>
           <span className="block truncate text-xs text-brand-dim sm:hidden">
-            {[entry.contactName, STAGE_LABELS[entry.stage]].filter(Boolean).join(' · ')}
+            {[contact, stage].filter(Boolean).join(' · ')}
           </span>
         </span>
-        <span className="hidden shrink-0 text-right text-xs text-brand-dim sm:block">
-          <span className="block">{entry.contactName || 'No contact'}</span>
-          <span className="block">{STAGE_LABELS[entry.stage]}</span>
+        <span className="hidden w-32 shrink-0 text-right text-xs text-brand-dim sm:block lg:w-40">
+          <span className="block truncate">{contact || 'No contact'}</span>
+          <span className="block truncate">{stage}</span>
         </span>
       </button>
       {callable ? (
@@ -693,7 +702,7 @@ function ClientsView({ accounts, role, onOpen }: { accounts: ClientAccount[]; ro
               <div className="flex items-start justify-between gap-3">
                 <button type="button" onClick={() => onOpen(account.id)} className="min-w-0 text-left">
                   <span className="block truncate font-serif text-lg text-brand-text">{account.business}</span>
-                  <span className="block truncate text-sm text-brand-muted">{account.contactName || 'No contact'}</span>
+                  <span className="block truncate text-sm text-brand-muted">{shortContactName(account.contactName) || 'No contact'}</span>
                 </button>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                   account.health === 'at_risk' ? 'bg-red-50 text-brand-red' : account.health === 'attention' ? 'bg-accent-soft text-brand-text' : 'bg-emerald-50 text-brand-green'
