@@ -6,6 +6,7 @@ from pathlib import Path
 from app.config import LETTERS_DIR
 from app.models import ConsumerInfo, LetterPlan
 from app.services.letter_formatter import finalize_letter, normalize_letter_source
+from app.services.letter_router import fill_item_details
 
 
 def _consumer_name_display(consumer: ConsumerInfo) -> str:
@@ -427,11 +428,11 @@ def _intelligence_notes_for_plan(plan: LetterPlan, report) -> list[str]:
 
 
 async def generate_letter_async(plan: LetterPlan, consumer: ConsumerInfo, report=None) -> str:
-    return normalize_letter_source(_template_fallback(plan, consumer))
+    return generate_letter(plan, consumer, report)
 
 
 def generate_letter(plan: LetterPlan, consumer: ConsumerInfo, report=None) -> str:
-    return normalize_letter_source(_template_fallback(plan, consumer))
+    return normalize_letter_source(_template_fallback(fill_item_details(plan, report), consumer))
 
 
 def _template_fallback(plan: LetterPlan, consumer: ConsumerInfo) -> str:
@@ -476,13 +477,19 @@ def _template_fallback(plan: LetterPlan, consumer: ConsumerInfo) -> str:
             status=status,
             reason=(it.dispute_reason or "").strip(),
         )
+        if it.inquiry_date:
+            # A hard inquiry has a date, not a balance or status (and rarely an account number).
+            fields = [f"Inquiry Date: {it.inquiry_date}"]
+            if it.account_number:
+                fields.append(f"Account Number: {it.account_number}")
+        else:
+            fields = [
+                f"Account Number: {it.account_number or 'Not Reported'}",
+                f"Reported Status: {status}",
+                f"Reported Balance: {balance}",
+            ]
         item_blocks.append(
-            f"**{it.creditor}**\n"
-            f"Account Number: {it.account_number or 'Not Reported'}\n"
-            f"Reported Status: {status}\n"
-            f"Reported Balance: {balance}\n"
-            f"Basis of Dispute:\n"
-            f"{basis}"
+            f"**{it.creditor}**\n" + "\n".join(fields) + "\n" + f"Basis of Dispute:\n{basis}"
         )
     items = "\n\n".join(item_blocks)
 

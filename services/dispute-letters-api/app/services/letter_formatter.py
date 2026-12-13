@@ -25,7 +25,7 @@ _BULLET_RE = re.compile(r"^(?:●|•|▪|◦|[-*+])\s+")
 _FIELD_LABEL_RE = re.compile(
     r"^(Full Name|Date of Birth|Social Security Number|SSN|Current Address|"
     r"Additional Addresses on File|"
-    r"Account Number|Reported Status|Reported Balance|Basis of Dispute)\s*:",
+    r"Account Number|Inquiry Date|Reported Status|Reported Balance|Basis of Dispute)\s*:",
     re.IGNORECASE,
 )
 _DATE_LINE_RE = re.compile(

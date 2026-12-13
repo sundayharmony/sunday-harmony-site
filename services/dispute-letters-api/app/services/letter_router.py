@@ -181,18 +181,7 @@ def _build_round1_plans(
             if _already_listed_account(listed, bureau_code, last4, tl.creditor):
                 continue
             listed.append((bureau_code, last4, tl.creditor))
-            acct = {"TUC": tl.account_tu, "EXP": tl.account_exp, "EQF": tl.account_eqf}[bureau_code]
-            items.append(
-                LetterItem(
-                    tradeline_id=tl.id,
-                    creditor=tl.creditor,
-                    account_number=acct,
-                    bureau=bureau_code,
-                    status=tl.status,
-                    balance=tl.balance,
-                    dispute_reason=_prefer_deletion_reason(tl, reason),
-                )
-            )
+            items.append(_letter_item(tl, reason, bureau_code))
             if per_bureau_cap and len(items) >= per_bureau_cap:
                 break
         if items:
@@ -223,15 +212,7 @@ def _build_round1_plans(
         name = sub.name if sub else sample_tl.creditor
         source = group[:1] if one_per_bureau or _cred_key.startswith("a4:") else group
         items = [
-            LetterItem(
-                tradeline_id=tl.id,
-                creditor=tl.creditor,
-                account_number=tl.account_tu or tl.account_exp or tl.account_eqf,
-                bureau=",".join(tl.bureaus),
-                status=tl.status,
-                balance=tl.balance,
-                dispute_reason=_prefer_deletion_reason(tl, reason),
-            )
+            _letter_item(tl, reason)
             for tl, reason in source
         ]
         _append_chunked_plans(
@@ -290,11 +271,6 @@ def _build_follow_up_plans(
                     continue
                 listed.append((bureau_code, last4, tl.creditor))
                 addr = bureau_addrs[bureau_key]
-                acct = {
-                    "TUC": tl.account_tu,
-                    "EXP": tl.account_exp,
-                    "EQF": tl.account_eqf,
-                }.get(bureau_code, "")
                 typed: LetterType = letter_type
                 if letter_type.startswith("bureau_"):
                     typed = {
@@ -309,17 +285,7 @@ def _build_follow_up_plans(
                         recipient_name=addr["name"],
                         recipient_lines=addr["lines"],
                         statute=statute,
-                        items=[
-                            LetterItem(
-                                tradeline_id=tl.id,
-                                creditor=tl.creditor,
-                                account_number=acct,
-                                bureau=bureau_code,
-                                status=tl.status,
-                                balance=tl.balance,
-                                dispute_reason=_prefer_deletion_reason(tl, reason),
-                            )
-                        ],
+                        items=[_letter_item(tl, reason, bureau_code)],
                     )
                 )
                 used_bureau[bureau_code] = used_bureau.get(bureau_code, 0) + 1
@@ -343,17 +309,7 @@ def _build_follow_up_plans(
                     recipient_name=name,
                     recipient_lines=lines,
                     statute=statute,
-                    items=[
-                        LetterItem(
-                            tradeline_id=tl.id,
-                            creditor=tl.creditor,
-                            account_number=tl.account_tu or tl.account_exp or tl.account_eqf,
-                            bureau=",".join(tl.bureaus),
-                            status=tl.status,
-                            balance=tl.balance,
-                            dispute_reason=_prefer_deletion_reason(tl, reason),
-                        )
-                    ],
+                    items=[_letter_item(tl, reason)],
                     missing_address=not lines,
                 )
             )
@@ -377,17 +333,7 @@ def _build_follow_up_plans(
                         "Clinton, IA 52733-2900",
                     ],
                     statute=statute,
-                    items=[
-                        LetterItem(
-                            tradeline_id=tl.id,
-                            creditor=tl.creditor,
-                            account_number=tl.account_tu or tl.account_exp or tl.account_eqf,
-                            bureau=",".join(tl.bureaus),
-                            status=tl.status,
-                            balance=tl.balance,
-                            dispute_reason=_prefer_deletion_reason(tl, reason),
-                        )
-                    ],
+                    items=[_letter_item(tl, reason)],
                 )
             )
 
@@ -417,6 +363,62 @@ def _prefer_deletion_reason(tl: Tradeline, reason: str) -> str:
         "field cannot be verified as accurate and complete under FCRA §611 and §623."
     )
     return f"{text.rstrip('.')}." + suffix if text else suffix.strip()
+
+
+def _letter_item(tl: Tradeline, reason: str, bureau_code: str | None = None) -> LetterItem:
+    return LetterItem(
+        tradeline_id=tl.id,
+        creditor=tl.creditor,
+        account_number=account_number_for(tl, bureau_code),
+        bureau=bureau_code or ",".join(tl.bureaus),
+        status=tl.status,
+        balance=tl.balance,
+        dispute_reason=_prefer_deletion_reason(tl, reason),
+        inquiry_date=inquiry_date_for(tl),
+    )
+
+
+def account_number_for(tl: Tradeline, bureau: str | None = None) -> str:
+    """The account number to print: this bureau's first, else the same account's number
+    from another bureau, else one a parser kept in remarks when it could not tell the bureau.
+    A blank here prints "Not Reported" even though the report shows the number."""
+    order = {
+        "EXP": [tl.account_exp, tl.account_tu, tl.account_eqf],
+        "EQF": [tl.account_eqf, tl.account_tu, tl.account_exp],
+    }.get(bureau or "", [tl.account_tu, tl.account_exp, tl.account_eqf])
+    for value in order:
+        # "—" / "N/A" placeholders are not a number; try the next bureau.
+        if re.search(r"\d|[A-Za-z]{2}", value or "") and (value or "").strip().upper() not in {"N/A", "NA", "NONE"}:
+            return value.strip()
+    match = re.search(r"(?i)account number:\s*([A-Z0-9*#xX-]{4,})", tl.remarks or "")
+    return match.group(1) if match else ""
+
+
+def inquiry_date_for(tl: Tradeline) -> str:
+    if "inquir" not in f"{tl.account_type} {tl.item_category}".lower():
+        return ""
+    return (tl.date_opened or tl.last_reported or "").strip()
+
+
+def fill_item_details(plan: LetterPlan, report: ParsedReport | None) -> LetterPlan:
+    """Fill blank account numbers and inquiry dates from the report (plans saved before
+    these were carried, or a staff edit added the number after planning)."""
+    if report is None:
+        return plan
+    by_id = {tl.id: tl for tl in report.tradelines}
+    items = []
+    for it in plan.items:
+        tl = by_id.get(it.tradeline_id)
+        if tl is not None:
+            bureau = it.bureau if it.bureau in {"TUC", "EXP", "EQF"} else None
+            it = it.model_copy(
+                update={
+                    "account_number": it.account_number or account_number_for(tl, bureau),
+                    "inquiry_date": it.inquiry_date or inquiry_date_for(tl),
+                }
+            )
+        items.append(it)
+    return plan.model_copy(update={"items": items})
 
 
 def _account_last4(tl: Tradeline, bureau: str | None = None) -> str:

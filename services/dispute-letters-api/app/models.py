@@ -248,6 +248,8 @@ class LetterItem(BaseModel):
     status: str = ""
     balance: str = ""
     dispute_reason: str = ""
+    # Hard inquiries: the date the company pulled the report (they have no account number).
+    inquiry_date: str = ""
 
 
 class LetterPlan(BaseModel):

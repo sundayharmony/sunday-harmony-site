@@ -212,6 +212,8 @@ export interface LetterItem {
   status: string
   balance: string
   dispute_reason: string
+  /** Hard inquiries only: the date the company pulled the report. */
+  inquiry_date?: string
 }
 
 export interface LetterPlan {

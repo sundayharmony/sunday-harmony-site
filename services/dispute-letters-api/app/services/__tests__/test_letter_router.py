@@ -288,3 +288,75 @@ def test_admin_cap_limits_round1_bureau_letter():
         selections=[TradelineSelection(id=f"t{i}", selected=True) for i in range(6)],
     )
     assert _experian_item_count(build_plan("s1", report, request)) == 2
+
+
+def _report_for_missing_details() -> ParsedReport:
+    merged = Tradeline(
+        id="ally",
+        creditor="ALLY FINANCIAL",
+        account_tu="123456789****",
+        account_exp="—",
+        status="Open",
+        bureaus=["TUC", "EXP", "EQF"],
+        dispute_bureaus=["TUC", "EXP", "EQF"],
+        dispute_reason="Late payment history is inaccurate.",
+    )
+    unknown_bureau = Tradeline(
+        id="westlake",
+        creditor="WESTLAKE FINANCIAL",
+        status="Charge-off",
+        remarks="Charged off; Account number: 9988XXXX",
+        bureaus=["EXP"],
+        dispute_bureaus=["EXP"],
+        dispute_reason="Please delete.",
+    )
+    inquiry = Tradeline(
+        id="inq-exeter",
+        creditor="EXETER FINANCE",
+        account_type="Hard Inquiry",
+        date_opened="03/14/2026",
+        bureaus=["EQF"],
+        dispute_bureaus=["EQF"],
+    )
+    return ParsedReport(consumer=ConsumerInfo(name="Test Client"), tradelines=[merged, unknown_bureau, inquiry])
+
+
+def test_every_bureau_letter_shows_the_account_number_and_inquiry_date():
+    report = _report_for_missing_details()
+    request = DisputePlanRequest(
+        session_id="s1",
+        selections=[TradelineSelection(id=t.id) for t in report.tradelines],
+        max_items_per_bureau=10,
+    )
+    items = [it for p in build_plan("s1", report, request).plans for it in p.items]
+    for it in items:
+        if it.tradeline_id == "ally":
+            assert it.account_number == "123456789****", it.bureau
+        if it.tradeline_id == "westlake":
+            assert it.account_number == "9988XXXX"
+    inquiry = next(it for it in items if it.tradeline_id == "inq-exeter")
+    assert inquiry.inquiry_date == "03/14/2026"
+    assert {it.bureau for it in items if it.tradeline_id == "ally"} == {"TUC", "EXP", "EQF"}
+
+
+def test_letter_text_prints_inquiry_date_and_fills_old_saved_plans():
+    from app.models import LetterItem, LetterPlan
+    from app.services.letter_generator import generate_letter
+
+    report = _report_for_missing_details()
+    # A plan saved before the fix: blank account number, no inquiry date.
+    plan = LetterPlan(
+        id="p1",
+        letter_type="bureau_experian",
+        recipient_name="Experian",
+        recipient_lines=["P.O. Box 4500", "Allen, TX 75013"],
+        statute="FCRA §611 (15 U.S.C. §1681i)",
+        items=[
+            LetterItem(tradeline_id="ally", creditor="ALLY FINANCIAL", account_number="", bureau="EXP"),
+            LetterItem(tradeline_id="inq-exeter", creditor="EXETER FINANCE", account_number="", bureau="EQF"),
+        ],
+    )
+    text = generate_letter(plan, report.consumer, report)
+    assert "Account Number: 123456789****" in text
+    assert "Inquiry Date: 03/14/2026" in text
+    assert "Account Number: Not Reported" not in text
