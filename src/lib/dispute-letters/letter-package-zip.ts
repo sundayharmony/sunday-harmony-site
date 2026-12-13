@@ -133,8 +133,8 @@ function packageLetterSignature(pkg: LetterPackageRow | null | undefined, fallba
  * True when the stored ZIP matches the current letter set and is marked ready.
  * Used by download to short-circuit expensive rebuilds.
  */
-/** ZIPs built before this time hold an older letter layout (DOB/SSN in the header); rebuild them. */
-export const LETTER_ZIP_LAYOUT_SINCE = '2026-11-30T00:00:00Z'
+/** ZIPs built before this time hold an older letter layout or older file names; rebuild them. */
+export const LETTER_ZIP_LAYOUT_SINCE = '2026-12-14T00:00:00Z'
 
 export function prebuiltZipMatchesLetters(
   pkg: LetterPackageRow | null | undefined,

@@ -97,9 +97,9 @@ describe('assembleLetterDocxFiles', () => {
     )
     const archive = zipFiles(zipped)
     assert.equal(archive.includes(Buffer.from('.txt')), false)
-    assert.equal(archive.includes(Buffer.from('Experian — 4 item(s).pdf')), true)
-    assert.equal(archive.includes(Buffer.from('Kikoff — 1 item(s).pdf')), true)
-    const name = Buffer.from('Equifax — 2 item(s).pdf')
+    assert.equal(archive.includes(Buffer.from('Experian — 4 item(s) - Dispute Letter.pdf')), true)
+    assert.equal(archive.includes(Buffer.from('Kikoff — 1 item(s) - Dispute Letter.pdf')), true)
+    const name = Buffer.from('Equifax — 2 item(s) - Dispute Letter.pdf')
     const nameStart = archive.indexOf(name)
     assert.ok(nameStart > 30)
     const headerStart = nameStart - 30

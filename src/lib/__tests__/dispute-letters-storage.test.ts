@@ -39,16 +39,16 @@ describe('validateDisputeReportFile', () => {
 
 describe('disputeLettersZipDownloadName', () => {
   it('uses consumer name with round suffix', () => {
-    assert.equal(disputeLettersZipDownloadName('Jane Doe'), 'Jane Doe round 1 Letters.zip')
-    assert.equal(disputeLettersZipDownloadName('Jane Doe', 3), 'Jane Doe round 3 Letters.zip')
+    assert.equal(disputeLettersZipDownloadName('Jane Doe', 1, new Date('2026-12-14T03:00:00Z')), 'Jane Doe - 2026-12-13 - Round 1 - Dispute Letters.zip')
+    assert.equal(disputeLettersZipDownloadName('Jane Doe', 3, new Date('2026-12-14T03:00:00Z')), 'Jane Doe - 2026-12-13 - Round 3 - Dispute Letters.zip')
   })
 
   it('falls back when name is missing', () => {
-    assert.equal(disputeLettersZipDownloadName(''), 'Client round 1 Letters.zip')
+    assert.equal(disputeLettersZipDownloadName('', 1, new Date('2026-12-14T03:00:00Z')), 'Client - 2026-12-13 - Round 1 - Dispute Letters.zip')
   })
 
   it('names later sessions as round 2+', () => {
-    assert.equal(disputeLettersZipDownloadName('Jane Doe', 2), 'Jane Doe round 2 Letters.zip')
+    assert.equal(disputeLettersZipDownloadName('Jane Doe', 2, new Date('2026-12-13T15:00:00Z')), 'Jane Doe - 2026-12-13 - Round 2 - Dispute Letters.zip')
     assert.equal(
       disputeLetterRoundIndex(
         [

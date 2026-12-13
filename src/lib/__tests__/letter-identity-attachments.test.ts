@@ -123,7 +123,7 @@ describe('letter identity attachments', () => {
     ])
     assert.deepEqual(
       files.map((file) => file.name),
-      ['Experian — 4 item(s).pdf', 'Equifax — 2 item(s).pdf']
+      ['Experian — 4 item(s) - Dispute Letter.pdf', 'Equifax — 2 item(s) - Dispute Letter.pdf']
     )
     assert.equal(
       files.some((file) => file.name.includes('/')),
@@ -185,7 +185,7 @@ describe('letter identity attachments', () => {
     const files = buildLetterZipFiles([{ title: 'Experian — 1 item(s)', data: payload }])
     assert.deepEqual(
       files.map((file) => file.name),
-      ['Experian — 1 item(s).pdf']
+      ['Experian — 1 item(s) - Dispute Letter.pdf']
     )
   })
 })

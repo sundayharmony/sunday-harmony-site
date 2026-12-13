@@ -24,7 +24,7 @@ function u32(value: number): Buffer {
 }
 
 function safeZipStem(stem: string, fallback: string): string {
-  return (stem || fallback).replace(/[<>:"/\\|?*]/g, '-').trim().slice(0, 60) || fallback
+  return (stem || fallback).replace(/[<>:"/\\|?*]/g, '-').trim().slice(0, 120) || fallback
 }
 
 export function uniqueZipFolderName(stem: string, used: Set<string>): string {
@@ -132,15 +132,25 @@ export function zipFiles(files: { name: string; data: Uint8Array }[]): Buffer {
   return Buffer.concat([...locals, centralDir, eocd])
 }
 
+const clean = (value: string) => value.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
+
 /**
- * Download name for one letter: client, date, bureau ("Jane Doe - 11-29-2026 - Experian.pdf"),
- * from a title like "Jane Doe - Experian - 11-29-2026 RD 1 letter".
+ * File name (no extension) for one letter: client, date, bureau, "Dispute Letter"
+ * ("Jane Doe - 2026-11-29 - Experian - Dispute Letter"), from a title like
+ * "Jane Doe - Experian - 11-29-2026 RD 1 letter". The title date is already Eastern time.
  */
-export function letterPdfDownloadName(title: string | null | undefined): string {
-  const clean = (value: string) => value.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
+export function letterFileStem(title: string | null | undefined): string {
   const raw = clean(title || '')
-  const match = raw.match(/^(.+?) - (.+?) - (\d{1,2}-\d{1,2}-\d{4})\b/)
-  if (match) return `${match[1]} - ${match[3]} - ${match[2]}.pdf`
-  return `${raw.replace(/\s+letter$/i, '') || 'Dispute letter'}.pdf`
+  const match = raw.match(/^(.+?) - (.+?) - (\d{1,2})-(\d{1,2})-(\d{4})\b/)
+  if (match) {
+    const [, name, party, m, d, y] = match
+    return `${name} - ${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')} - ${party} - Dispute Letter`
+  }
+  const base = raw.replace(/\s*(dispute\s+)?letter$/i, '').trim()
+  return base ? `${base} - Dispute Letter` : 'Dispute Letter'
 }
 
+/** Download name for one letter PDF. */
+export function letterPdfDownloadName(title: string | null | undefined): string {
+  return `${letterFileStem(title)}.pdf`
+}

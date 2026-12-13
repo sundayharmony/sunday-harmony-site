@@ -298,7 +298,8 @@ export function disputeLetterRoundIndex(
 /** Safe download filename for the generated letters ZIP bundle. */
 export function disputeLettersZipDownloadName(
   consumerName: string | null | undefined,
-  round = 1
+  round = 1,
+  on: Date = new Date()
 ): string {
   const cleaned =
     (consumerName || 'Client')
@@ -307,5 +308,7 @@ export function disputeLettersZipDownloadName(
       .replace(/\s+/g, ' ')
       .slice(0, 80) || 'Client'
   const n = Number.isFinite(round) && round > 0 ? Math.floor(round) : 1
-  return `${cleaned} round ${n} Letters.zip`
+  // Eastern date as YYYY-MM-DD, matching the letter file names.
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(on)
+  return `${cleaned} - ${date} - Round ${n} - Dispute Letters.zip`
 }

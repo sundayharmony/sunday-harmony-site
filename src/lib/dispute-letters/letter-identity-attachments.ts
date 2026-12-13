@@ -6,7 +6,7 @@ import {
 } from '@/lib/credit-funding-types'
 import { downloadCreditFundingDocument } from '@/lib/credit-funding-storage'
 import { mapWithConcurrency } from '@/lib/dispute-letters/async-pool'
-import { uniquePdfFilename, uniqueZipFilename } from '@/lib/dispute-letters/letter-zip'
+import { letterFileStem, uniquePdfFilename, uniqueZipFilename } from '@/lib/dispute-letters/letter-zip'
 
 export type LetterIdentityDoc = {
   id: string
@@ -193,7 +193,7 @@ export function namedLetterIdentityAttachments(
 export function buildLetterZipFiles(letters: { title: string; data: Uint8Array }[]): { name: string; data: Uint8Array }[] {
   const used = new Set<string>()
   return letters.map((letter) => ({
-    name: uniquePdfFilename(letter.title || 'letter', used),
+    name: uniquePdfFilename(letterFileStem(letter.title), used),
     data: letter.data,
   }))
 }
