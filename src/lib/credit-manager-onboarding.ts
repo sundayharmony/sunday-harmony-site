@@ -9,6 +9,17 @@ export function generateTempPassword(): string {
   return `${crypto.randomBytes(12).toString('base64url')}A1!`
 }
 
+const STAFF_TITLES: Record<string, string> = {
+  lead_procurement: 'Lead Procurement',
+  sales_closer: 'Sales Closer',
+  client_relations: 'Client Relations',
+  credit_manager: 'Credit Manager',
+}
+
+export function staffAccountTitle(role?: string | null): string {
+  return (role && STAFF_TITLES[role]) || 'Credit Manager'
+}
+
 export function generateSetupCode(): string {
   return crypto.randomInt(100000, 999999).toString()
 }
@@ -51,7 +62,7 @@ export async function sendCreditManagerSetupEmail(params: {
     html: `
       <div style="font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;max-width:600px;margin:0 auto">
         <h2 style="color:#c9a96e;border-bottom:2px solid #c9a96e;padding-bottom:10px">
-          Credit Manager Access
+          ${escHtml(accountTitle)} Access
         </h2>
         <p>Hi ${firstName},</p>
         <p>Your Sunday Harmony <strong>${escHtml(accountTitle)}</strong> account is ready. Use the one-time setup code below to choose your password and sign in.</p>
@@ -69,7 +80,11 @@ export async function sendCreditManagerSetupEmail(params: {
         <p style="font-size:12px;color:#888;line-height:1.5">If the button does not work, copy this link:<br />
           <a href="${escHtml(resetUrl)}" style="color:#b8943f;word-break:break-all">${escHtml(resetUrl)}</a>
         </p>
-        <p style="color:#525252;line-height:1.6;font-size:14px">After setup you can use the <strong>Credit Intelligence</strong> panel and <strong>team messaging</strong> in the admin portal.</p>
+        <p style="color:#525252;line-height:1.6;font-size:14px">${
+          accountTitle === 'Credit Manager'
+            ? 'After setup you can use the <strong>Credit Intelligence</strong> panel and <strong>team messaging</strong> in the admin portal.'
+            : 'After setup you can use the <strong>marketing desk</strong> and <strong>team messaging</strong> in the admin portal.'
+        }</p>
         <p style="font-size:13px;color:#666">This code expires in 7 days. If you did not expect this email, contact Sunday Harmony support.</p>
         <p style="font-size:13px;color:#666;margin-top:20px;padding-top:15px;border-top:1px solid #eee">
           &mdash; Sunday Harmony

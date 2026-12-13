@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/stripe-admin-auth'
 import { getUserById, logActivity } from '@/lib/db'
-import { issueAndSendCreditManagerSetupEmail } from '@/lib/credit-manager-onboarding'
+import { issueAndSendCreditManagerSetupEmail, staffAccountTitle } from '@/lib/credit-manager-onboarding'
+import { isMarketingRole } from '@/lib/marketing-pipeline'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,18 +17,18 @@ export async function POST(_req: Request, context: RouteContext) {
   if (!user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 })
   }
-  if (user.role !== 'credit_manager') {
-    return NextResponse.json({ error: 'Setup emails can only be sent to credit managers' }, { status: 403 })
+  if (user.role !== 'credit_manager' && !isMarketingRole(user.role)) {
+    return NextResponse.json({ error: 'Setup emails can only be sent to team accounts' }, { status: 403 })
   }
 
   try {
-    const { emailSent } = await issueAndSendCreditManagerSetupEmail(user)
+    const { emailSent } = await issueAndSendCreditManagerSetupEmail(user, staffAccountTitle(user.role))
     logActivity({
       action: 'updated',
       entity_type: 'user',
       entity_id: user.id,
       actor_email: session.user.email || 'admin',
-      details: `Sent credit manager password setup email to ${user.email}`,
+      details: `Sent ${user.role} password setup email to ${user.email}`,
     })
     return NextResponse.json({ success: true, emailSent })
   } catch (err) {

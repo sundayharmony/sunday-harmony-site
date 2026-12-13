@@ -97,6 +97,22 @@ export default function MarketingTeamPanel() {
     }
   }
 
+  async function sendSetup(member: Member) {
+    setBusyId(member.id)
+    setError('')
+    setNotice('')
+    try {
+      const res = await fetch(`/api/admin/staff-users/${member.id}/send-setup`, { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not send the setup email')
+      setNotice(`Password setup email sent to ${member.email}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the setup email')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const inputClass = 'w-full py-2 px-3 bg-neutral-50 border border-brand-border rounded-lg text-sm'
 
   return (
@@ -120,6 +136,14 @@ export default function MarketingTeamPanel() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busyId === member.id}
+                onClick={() => sendSetup(member)}
+                className="min-h-[44px] px-4 text-xs font-semibold bg-brand-text text-white rounded-full hover:opacity-90 disabled:opacity-50"
+              >
+                Send setup email
+              </button>
               <button
                 type="button"
                 disabled={busyId === member.id}
