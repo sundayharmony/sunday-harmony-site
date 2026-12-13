@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { healthFromStoredReport } from '../dispute-letters/stored-report-health'
+import { healthFromStoredReport, HEALTH_RULES_VERSION } from '../dispute-letters/stored-report-health'
 import type { ParsedReport, Tradeline } from '../dispute-letters/types'
 
 function tradeline(partial: Partial<Tradeline> & Pick<Tradeline, 'id' | 'creditor'>): Tradeline {
@@ -50,6 +50,7 @@ describe('healthFromStoredReport', () => {
         high_priority_count: 1,
         repair_summary: 'One collection.',
         recommended_actions: [],
+        rules_version: HEALTH_RULES_VERSION,
       },
       consumer: { name: 'Sample Client', addresses: [], ssn_last4: '', dob: '' },
       tradelines: [

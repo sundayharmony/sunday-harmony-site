@@ -392,6 +392,7 @@ def get_report_health(session_id: str, _: None = Depends(verify_internal_secret)
         raise HTTPException(404, "Session not found")
     report = ParsedReport.model_validate(row["report_json"])
     scores_before = report.credit_health.scores.model_dump() if report.credit_health else None
+    rules_before = report.credit_health.rules_version if report.credit_health else 0
     had_intelligence = report.credit_intelligence is not None
     refresh_report_health(report, row.get("file_name") or "")
     recover_scores_from_storage(report, row)
@@ -401,7 +402,8 @@ def get_report_health(session_id: str, _: None = Depends(verify_internal_secret)
     # Skip rewriting the large report_json blob when nothing material changed.
     # Unconditional persists made every Health open wait on Supabase even for
     # cached Credit Hero sessions that already had complete scores.
-    if (not had_intelligence) or scores_before != scores_after:
+    rules_changed = rules_before != (report.credit_health.rules_version if report.credit_health else 0)
+    if (not had_intelligence) or scores_before != scores_after or rules_changed:
         update_session_report(session_id, report)
     return ReportHealthResponse(
         session_id=session_id,

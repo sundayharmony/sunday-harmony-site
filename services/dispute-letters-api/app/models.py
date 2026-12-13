@@ -48,6 +48,8 @@ class CreditHealthSummary(BaseModel):
     repair_summary: str = ""
     recommended_actions: list[str] = Field(default_factory=list)
     per_bureau: dict[str, PerBureauHealth] = Field(default_factory=dict)
+    # Bumped when the account classification rules change, so saved sessions are re-scored.
+    rules_version: int = 0
 
 
 class FactorAnalysis(BaseModel):

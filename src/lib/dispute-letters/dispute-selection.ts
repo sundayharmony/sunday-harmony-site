@@ -1,13 +1,16 @@
-import { isNegativeTradeline } from '@/lib/dispute-letters/bureau-coverage'
+import { isNegativeTradeline, stripPositiveLate } from '@/lib/dispute-letters/bureau-coverage'
 import type { Tradeline } from '@/lib/dispute-letters/types'
 
 const CLOSED_RE =
   /\b(closed|paid\s*\/\s*closed|paid\s+closed|paid\s+as\s+agreed|transferred|sold|inactive)\b/i
-const PAID_RE = /\bpaid\b/i
 const ZERO_BALANCE_RE = /^(?:\$?\s*0(?:\.00)?|0|zero|n\/?a|none|not\s+reported|-|—)?\s*$/i
 
+/** Flags derived from the report on each refresh; never evidence (mirrors credit_health.py). */
+const AUTO_FLAGS = new Set(['closed_account', 'obsolete_negative', 'closed_derogatory'])
+
 function blob(tl: Pick<Tradeline, 'status' | 'remarks' | 'account_type' | 'past_due' | 'legal_flags'>): string {
-  return `${tl.status} ${tl.remarks} ${tl.account_type} ${tl.past_due} ${(tl.legal_flags || []).join(' ')}`
+  const flags = (tl.legal_flags || []).filter((f) => !AUTO_FLAGS.has(f))
+  return `${tl.status} ${tl.remarks} ${tl.account_type} ${tl.past_due} ${flags.join(' ')}`
 }
 
 export function isClosedTradeline(tl: Tradeline): boolean {
@@ -28,7 +31,7 @@ function classifyCategory(tl: Tradeline): string {
   if (text.includes('charge') && text.includes('off')) return 'charge_off'
   if (text.includes('inquir') || (tl.item_category || '') === 'inquiry') return 'inquiry'
   if (isClosedTradeline(tl) && isNegativeTradeline(tl)) return 'closed_derogatory'
-  if (text.includes('late') || text.includes('delinquent')) return 'late_payment'
+  if (/\blate\b|delinquent/.test(stripPositiveLate(text))) return 'late_payment'
   if ((tl.legal_flags || []).includes('balance_mismatch')) return 'bureau_mismatch'
   if ((tl.legal_flags || []).includes('already_disputed')) return 'disputed'
   if (isNegativeTradeline(tl)) return 'negative'
@@ -36,19 +39,11 @@ function classifyCategory(tl: Tradeline): string {
   return 'positive'
 }
 
-/** Closed/paid/obsolete negatives that should be recommended for deletion. */
+/** Closed accounts with negative history: recommended for deletion. Closed and paid as agreed is positive. */
 export function isCleanProfileRemovalTarget(tl: Tradeline): boolean {
   const category = classifyCategory(tl)
   if (category === 'collection' || category === 'charge_off') return true
-  if ((tl.legal_flags || []).some((f) => f === 'obsolete_negative' || f === 'closed_derogatory')) {
-    return true
-  }
-  if (!isClosedTradeline(tl)) return false
-  if (isNegativeTradeline(tl)) return true
-  if (PAID_RE.test(blob(tl)) && isZeroOrBlankBalance(tl)) {
-    if (tl.past_due || tl.remarks || tl.analysis_notes || tl.suggested_dispute_reason) return true
-  }
-  return false
+  return isClosedTradeline(tl) && isNegativeTradeline(tl)
 }
 
 /**

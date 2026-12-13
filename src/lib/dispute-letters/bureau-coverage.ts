@@ -167,7 +167,16 @@ export function tradelineCoversBureau(tl: Tradeline, bureau: BureauCode): boolea
   return Boolean(accountForBureau(tl, bureau))
 }
 
-const POSITIVE_LATE_RE = /never\s+late|no\s+late(?:\s+payments?)?|\bnot\s+late\b/gi
+/** Clean payment-history phrases, including an all-zero "Times late 30/60/90: 0/0/0" (mirrors credit_health.py). */
+const POSITIVE_LATE_RE =
+  /never late|no late(?: payments?)?|\bnot late\b|(?:times )?(?:30\/60\/90 (?:days )?)?late(?: 30\/60\/90)? ?:? ?0 ?\/ ?0 ?\/ ?0\b/gi
+
+/** Text with clean payment-history phrases removed, so "late" only matches real lates. */
+export function stripPositiveLate(text: string): string {
+  // Whitespace is collapsed first so the pattern needs no unbounded \s runs (no slow backtracking).
+  return (text || '').replace(/\s+/g, ' ').replace(POSITIVE_LATE_RE, ' ')
+}
+
 const RESOLVED_DISPUTE_RE = /(?:previously\s+(?:in\s+)?)?dispute[\s\S]{0,80}?(?:now\s+)?resolved/gi
 const DEROG_RE =
   /collection|charge.?off|delinquent|\bpast\s+due\b|\blate\b|derog|\bunpaid\b|foreclos|reposs|\bin\s+dispute\b/i
@@ -181,7 +190,7 @@ export function isNegativeTradeline(tl: Tradeline): boolean {
     return true
   }
   const blob = `${tl.status} ${tl.remarks} ${tl.account_type} ${tl.past_due}`
-  const cleaned = blob.replace(POSITIVE_LATE_RE, ' ').replace(RESOLVED_DISPUTE_RE, ' ')
+  const cleaned = stripPositiveLate(blob).replace(RESOLVED_DISPUTE_RE, ' ')
   return DEROG_RE.test(cleaned)
 }
 
