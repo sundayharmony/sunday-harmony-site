@@ -197,11 +197,12 @@ export default function OnboardingPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Business Goals */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-business-goals" className="block text-brand-text font-serif text-lg mb-2">
               Business Goals
             </label>
             <p className="text-brand-muted text-sm mb-3">What are your top 3 business goals for the next 6 months?</p>
             <textarea
+              id="onboarding-business-goals"
               value={data.business_goals}
               onChange={(e) => setData({ ...data, business_goals: e.target.value })}
               onBlur={(e) => handleBlur('business_goals', e.target.value)}
@@ -213,11 +214,12 @@ export default function OnboardingPage() {
 
           {/* Target Audience */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-target-audience" className="block text-brand-text font-serif text-lg mb-2">
               Target Audience
             </label>
             <p className="text-brand-muted text-sm mb-3">Describe your ideal customer (age, location, interests, pain points)</p>
             <textarea
+              id="onboarding-target-audience"
               value={data.target_audience}
               onChange={(e) => setData({ ...data, target_audience: e.target.value })}
               onBlur={(e) => handleBlur('target_audience', e.target.value)}
@@ -229,11 +231,12 @@ export default function OnboardingPage() {
 
           {/* Brand Voice */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-brand-voice" className="block text-brand-text font-serif text-lg mb-2">
               Brand Voice & Personality
             </label>
             <p className="text-brand-muted text-sm mb-3">How would you describe your brand&rsquo;s personality? (e.g., professional, friendly, bold, luxury)</p>
             <textarea
+              id="onboarding-brand-voice"
               value={data.brand_voice}
               onChange={(e) => setData({ ...data, brand_voice: e.target.value })}
               onBlur={(e) => handleBlur('brand_voice', e.target.value)}
@@ -268,11 +271,12 @@ export default function OnboardingPage() {
 
           {/* Google Business */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-google-business-url" className="block text-brand-text font-serif text-lg mb-2">
               Google Business Profile
             </label>
             <p className="text-brand-muted text-sm mb-3">Paste your Google Business Profile URL (if you have one)</p>
             <input
+              id="onboarding-google-business-url"
               type="text"
               value={data.google_business_url}
               onChange={(e) => setData({ ...data, google_business_url: e.target.value })}
@@ -284,11 +288,12 @@ export default function OnboardingPage() {
 
           {/* Existing Assets */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-existing-assets" className="block text-brand-text font-serif text-lg mb-2">
               Existing Marketing Assets
             </label>
             <p className="text-brand-muted text-sm mb-3">What marketing assets do you currently have? (logo, photos, videos, brochures, etc.)</p>
             <textarea
+              id="onboarding-existing-assets"
               value={data.existing_assets}
               onChange={(e) => setData({ ...data, existing_assets: e.target.value })}
               onBlur={(e) => handleBlur('existing_assets', e.target.value)}
@@ -300,11 +305,12 @@ export default function OnboardingPage() {
 
           {/* Competitors */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-competitors" className="block text-brand-text font-serif text-lg mb-2">
               Competitors
             </label>
             <p className="text-brand-muted text-sm mb-3">Who are your top 3 competitors? (names and/or URLs)</p>
             <textarea
+              id="onboarding-competitors"
               value={data.competitors}
               onChange={(e) => setData({ ...data, competitors: e.target.value })}
               onBlur={(e) => handleBlur('competitors', e.target.value)}
@@ -316,11 +322,12 @@ export default function OnboardingPage() {
 
           {/* Additional Notes */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-2">
+            <label htmlFor="onboarding-additional-notes" className="block text-brand-text font-serif text-lg mb-2">
               Additional Information
             </label>
             <p className="text-brand-muted text-sm mb-3">Anything else we should know?</p>
             <textarea
+              id="onboarding-additional-notes"
               value={data.additional_notes}
               onChange={(e) => setData({ ...data, additional_notes: e.target.value })}
               onBlur={(e) => handleBlur('additional_notes', e.target.value)}
