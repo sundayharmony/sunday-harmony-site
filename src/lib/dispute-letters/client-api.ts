@@ -1,3 +1,4 @@
+import type { PerBureauLimit } from '@/lib/dispute-letters/per-bureau-limit'
 import type {
   GeneratedLetter,
   LetterPlan,
@@ -298,7 +299,9 @@ export async function buildDisputePlan(
   sessionId: string,
   selections: { id: string; selected: boolean; dispute_reason: string }[],
   overrides: Record<string, string[]>,
-  tradelines?: Tradeline[]
+  tradelines?: Tradeline[],
+  /** Admin only: items per bureau this round; the server ignores it for other roles. */
+  perBureauLimit?: PerBureauLimit | null
 ) {
   const res = await fetch(`/api/admin/dispute-letters/${sessionId}/plan`, {
     method: 'POST',
@@ -308,6 +311,7 @@ export async function buildDisputePlan(
       selections,
       furnisher_address_overrides: overrides,
       ...(tradelines ? { tradelines } : {}),
+      ...(perBureauLimit ? { items_per_bureau: perBureauLimit } : {}),
     }),
   })
   if (!res.ok) throw new Error(await parseError(res))
@@ -316,6 +320,7 @@ export async function buildDisputePlan(
     plans: LetterPlan[]
     /** Selected items left for the next round (Round 2+ sends one per bureau). */
     deferred_items?: { id: string; creditor: string }[]
+    round_strategy?: { round_number?: number; per_bureau_limit?: PerBureauLimit | null }
     dispute_round?: { id: string; round_number: number } | null
   }>
 }

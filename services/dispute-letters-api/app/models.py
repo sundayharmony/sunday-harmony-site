@@ -223,6 +223,8 @@ class DisputePlanRequest(BaseModel):
     furnisher_address_overrides: dict[str, list[str]] = Field(default_factory=dict)
     round_number: int = 1
     force_one_item_per_bureau: bool | None = None
+    # Admin override: most items per bureau this round (None = use the round rule).
+    max_items_per_bureau: int | None = None
 
 
 class DisputePlanFromReportRequest(BaseModel):
@@ -234,6 +236,8 @@ class DisputePlanFromReportRequest(BaseModel):
     furnisher_address_overrides: dict[str, list[str]] = Field(default_factory=dict)
     round_number: int = 1
     force_one_item_per_bureau: bool | None = None
+    # Admin override: most items per bureau this round (None = use the round rule).
+    max_items_per_bureau: int | None = None
 
 
 class LetterItem(BaseModel):

@@ -100,16 +100,20 @@ def build_plan(session_id: str, report: ParsedReport, request: DisputePlanReques
         if request.force_one_item_per_bureau is not None
         else round_number >= 2
     )
+    # Most items per bureau this round; None means no cap. An admin may set it.
+    per_bureau_cap: int | None = 1 if one_per_bureau else None
+    if request.max_items_per_bureau is not None and request.max_items_per_bureau > 0:
+        per_bureau_cap = int(request.max_items_per_bureau)
 
     follow_up = any(_is_follow_up_selection(sel) for _, _, sel in selected)
     if follow_up or round_number >= 2:
-        plans = _build_follow_up_plans(selected, report, request, round_number, one_per_bureau)
+        plans = _build_follow_up_plans(selected, report, request, round_number, per_bureau_cap)
         if plans:
             return LetterPlanResponse(session_id=session_id, plans=plans)
 
     return LetterPlanResponse(
         session_id=session_id,
-        plans=_build_round1_plans(selected, report, request, one_per_bureau),
+        plans=_build_round1_plans(selected, report, request, per_bureau_cap),
     )
 
 
@@ -156,10 +160,11 @@ def _build_round1_plans(
     selected: list[tuple[Tradeline, str, TradelineSelection | None]],
     report: ParsedReport,
     request: DisputePlanRequest,
-    one_per_bureau: bool,
+    per_bureau_cap: int | None,
 ) -> list[LetterPlan]:
     bureau_addrs = json.loads(BUREAU_ADDRESSES_PATH.read_text(encoding="utf-8"))
     plans: list[LetterPlan] = []
+    one_per_bureau = per_bureau_cap == 1
 
     for bureau_key, bureau_code, letter_type in [
         ("equifax", "EQF", "bureau_equifax"),
@@ -188,7 +193,7 @@ def _build_round1_plans(
                     dispute_reason=_prefer_deletion_reason(tl, reason),
                 )
             )
-            if one_per_bureau and items:
+            if per_bureau_cap and len(items) >= per_bureau_cap:
                 break
         if items:
             addr = bureau_addrs[bureau_key]
@@ -247,11 +252,12 @@ def _build_follow_up_plans(
     report: ParsedReport,
     request: DisputePlanRequest,
     round_number: int,
-    one_per_bureau: bool,
+    per_bureau_cap: int | None,
 ) -> list[LetterPlan]:
     bureau_addrs = json.loads(BUREAU_ADDRESSES_PATH.read_text(encoding="utf-8"))
     plans: list[LetterPlan] = []
-    used_bureau: set[str] = set()
+    used_bureau: dict[str, int] = {}
+    one_per_bureau = per_bureau_cap == 1
     listed: list[tuple[str, str, str]] = []
 
     for tl, reason, sel in selected:
@@ -274,7 +280,7 @@ def _build_follow_up_plans(
             "bureau_transunion",
         }:
             for bureau_code in targets:
-                if one_per_bureau and bureau_code in used_bureau:
+                if per_bureau_cap and used_bureau.get(bureau_code, 0) >= per_bureau_cap:
                     continue
                 bureau_key = {"EQF": "equifax", "EXP": "experian", "TUC": "transunion"}.get(bureau_code)
                 if not bureau_key:
@@ -316,7 +322,7 @@ def _build_follow_up_plans(
                         ],
                     )
                 )
-                used_bureau.add(bureau_code)
+                used_bureau[bureau_code] = used_bureau.get(bureau_code, 0) + 1
                 if one_per_bureau:
                     break
             continue

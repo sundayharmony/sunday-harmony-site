@@ -20,6 +20,8 @@ import type { DisputeLetterStep } from '@/lib/dispute-letters/workflow'
 import { disputeLettersStandaloneHref } from '@/lib/dispute-letters/workflow'
 import LetterIdentityPrepPanel from '@/components/dispute-letters/LetterIdentityPrepPanel'
 import { canBypassLetterIdentityRequirements } from '@/lib/dispute-letters/letter-identity-bypass'
+import { isAdminRole } from '@/lib/staff-roles'
+import { parsePerBureauLimit } from '@/lib/dispute-letters/per-bureau-limit'
 
 const SKIPPED_STORAGE_PREFIX = 'dispute-skipped:'
 
@@ -46,6 +48,11 @@ export default function DisputeConfirmStep({
   const [bypassMissingIdentity, setBypassMissingIdentity] = useState(false)
   const { data: session } = useSession()
   const canBypassIdentity = canBypassLetterIdentityRequirements(session?.user?.role)
+  const isAdmin = isAdminRole(session?.user?.role)
+  // Admin override: '' keeps the round's standard rule; otherwise '1'-'7' or 'all'.
+  const [perBureauChoice, setPerBureauChoice] = useState('')
+  const [roundNumber, setRoundNumber] = useState<number | null>(null)
+  const perBureauLimit = isAdmin ? parsePerBureauLimit(perBureauChoice) : null
 
   useEffect(() => {
     if (identityReady === true) setBypassMissingIdentity(false)
@@ -76,12 +83,19 @@ export default function DisputeConfirmStep({
         setConsumerAddresses(
           (intakeAddresses.length ? intakeAddresses : data.report.consumer?.addresses || []).join('\n')
         )
-        const plan = await buildDisputePlan(sessionId, planSelectionsFromTradelines(data.report.tradelines), {})
+        const plan = await buildDisputePlan(
+          sessionId,
+          planSelectionsFromTradelines(data.report.tradelines),
+          {},
+          undefined,
+          perBureauLimit
+        )
         setPlans(plan.plans)
         setDeferred(plan.deferred_items || [])
+        setRoundNumber(plan.round_strategy?.round_number ?? null)
       })
       .catch(() => setError('Failed to load plan'))
-  }, [sessionId])
+  }, [sessionId, perBureauLimit])
 
   const skippedNeeded = skippedAddressPlans(plans)
   const priorInPlanCount = plans.reduce(
@@ -118,7 +132,7 @@ export default function DisputeConfirmStep({
       await patchDisputeConsumer(sessionId, { name: consumerName, addresses })
       const reportData = await fetchDisputeReport(sessionId)
       const selections = planSelectionsFromTradelines(reportData.report.tradelines)
-      await buildDisputePlan(sessionId, selections, overrideMap)
+      await buildDisputePlan(sessionId, selections, overrideMap, undefined, perBureauLimit)
       const job = await generateDisputeLetters(
         sessionId,
         {
@@ -166,10 +180,41 @@ export default function DisputeConfirmStep({
         {deferred.length > 0 && (
           <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
             {deferred.length} selected item{deferred.length === 1 ? ' is' : 's are'} not in a letter this
-            round: {deferred.map((d) => d.creditor || 'Unnamed account').join(', ')}. Round 2+ sends one
-            item per bureau, so the rest wait for the next round. A repeat of an account already listed,
-            or an item with no bureau checked, is also left out.
+            round: {deferred.map((d) => d.creditor || 'Unnamed account').join(', ')}.{' '}
+            {perBureauLimit
+              ? `This round is set to ${perBureauLimit === 'all' ? 'every selected item' : `${perBureauLimit} item${perBureauLimit === 1 ? '' : 's'}`} per bureau, so the rest wait for the next round.`
+              : 'Round 2+ sends one item per bureau, so the rest wait for the next round.'}{' '}
+            {isAdmin && !perBureauLimit ? 'As an admin you can change this below. ' : ''}A repeat of an
+            account already listed, or an item with no bureau checked, is also left out.
           </p>
+        )}
+        {isAdmin && (
+          <div className="mt-4 rounded-lg border border-brand-border bg-neutral-50 px-3 py-3">
+            <label htmlFor="per-bureau-limit" className="block text-sm font-medium text-brand-text">
+              Items per bureau this round <span className="text-xs font-normal text-brand-dim">(admin override)</span>
+            </label>
+            <select
+              id="per-bureau-limit"
+              className="mt-2 min-h-[44px] w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm sm:w-auto"
+              value={perBureauChoice}
+              onChange={(e) => setPerBureauChoice(e.target.value)}
+            >
+              <option value="">
+                Standard rule ({roundNumber && roundNumber >= 2 ? '1 per bureau' : 'all selected'}
+                {roundNumber ? `, Round ${roundNumber}` : ''})
+              </option>
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <option key={n} value={String(n)}>
+                  {n} per bureau
+                </option>
+              ))}
+              <option value="all">All selected items</option>
+            </select>
+            <p className="mt-2 text-xs text-brand-dim">
+              Only admins see this. Letters still split at 7 items each. Sending more than the standard
+              rule in Round 2+ can make bureaus treat disputes as frivolous, so use it with care.
+            </p>
+          </div>
         )}
         {priorInPlanCount > 0 && (
           <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">

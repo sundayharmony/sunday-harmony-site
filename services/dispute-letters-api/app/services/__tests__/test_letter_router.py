@@ -245,3 +245,46 @@ if __name__ == "__main__":
     test_round1_skips_renamed_duplicate_with_same_last4()
     test_round2_skips_renamed_duplicate_with_same_last4()
     print("letter_router tests passed")
+
+
+def _round2_request(count: int, **kwargs) -> tuple[ParsedReport, DisputePlanRequest]:
+    tradelines = [_exp_tradeline(f"t{i}", f"CREDITOR {i}") for i in range(count)]
+    report = ParsedReport(consumer=ConsumerInfo(name="Test Client"), tradelines=tradelines)
+    request = DisputePlanRequest(
+        session_id="s1",
+        round_number=2,
+        selections=[TradelineSelection(id=f"t{i}", selected=True) for i in range(count)],
+        **kwargs,
+    )
+    return report, request
+
+
+def _experian_item_count(result) -> int:
+    return sum(len(p.items) for p in result.plans if p.letter_type == "bureau_experian")
+
+
+def test_round2_defaults_to_one_item_per_bureau():
+    report, request = _round2_request(5)
+    assert _experian_item_count(build_plan("s1", report, request)) == 1
+
+
+def test_admin_cap_sets_items_per_bureau_in_round2():
+    report, request = _round2_request(5, max_items_per_bureau=3)
+    assert _experian_item_count(build_plan("s1", report, request)) == 3
+
+
+def test_admin_all_items_in_round2():
+    report, request = _round2_request(5, force_one_item_per_bureau=False)
+    assert _experian_item_count(build_plan("s1", report, request)) == 5
+
+
+def test_admin_cap_limits_round1_bureau_letter():
+    tradelines = [_exp_tradeline(f"t{i}", f"CREDITOR {i}") for i in range(6)]
+    report = ParsedReport(consumer=ConsumerInfo(name="Test Client"), tradelines=tradelines)
+    request = DisputePlanRequest(
+        session_id="s1",
+        round_number=1,
+        max_items_per_bureau=2,
+        selections=[TradelineSelection(id=f"t{i}", selected=True) for i in range(6)],
+    )
+    assert _experian_item_count(build_plan("s1", report, request)) == 2

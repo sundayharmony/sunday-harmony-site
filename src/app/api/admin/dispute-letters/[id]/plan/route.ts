@@ -26,6 +26,8 @@ import {
   type BasisFact,
 } from '@/lib/dispute-letters/gemini-basis'
 import { getSupabase } from '@/lib/supabase'
+import { isAdminRole } from '@/lib/staff-roles'
+import { parsePerBureauLimit, perBureauPlanFields } from '@/lib/dispute-letters/per-bureau-limit'
 import type { Tradeline } from '@/lib/dispute-letters/types'
 
 export const dynamic = 'force-dynamic'
@@ -157,8 +159,16 @@ export async function POST(request: NextRequest, { params }: Params) {
     const mismatchesStillOpen =
       roundNumber >= 2 && openInconsistenciesRemain(tradelines, statusMap)
 
+    // Only an admin may change how many items each bureau gets this round.
+    const {
+      items_per_bureau: requestedLimit,
+      force_one_item_per_bureau: _ignoredForce,
+      max_items_per_bureau: _ignoredMax,
+      ...rest
+    } = (body || {}) as Record<string, unknown>
+    const perBureauLimit = isAdminRole(session.user?.role) ? parsePerBureauLimit(requestedLimit) : null
     const planBody: Record<string, unknown> = {
-      ...body,
+      ...rest,
       session_id: id,
       selections: selectionsForPlan,
       round_number: roundNumber,
@@ -166,6 +176,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (roundNumber >= 2) {
       planBody.force_one_item_per_bureau = true
     }
+    Object.assign(planBody, perBureauPlanFields(perBureauLimit))
 
     const data = (await disputeLettersJson('/internal/disputes/plan', {
       method: 'POST',
@@ -199,6 +210,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       deferred_items: deferred,
       round_strategy: {
         round_number: roundNumber,
+        per_bureau_limit: perBureauLimit,
         inconsistencies_still_open: mismatchesStillOpen,
         note: mismatchesStillOpen
           ? 'Round 2+ focus stays on open cross-bureau mismatches until cleared/aligned; consistent inaccuracies wait.'

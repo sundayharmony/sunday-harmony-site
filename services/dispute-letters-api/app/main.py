@@ -509,6 +509,7 @@ def dispute_plan_from_report(
         furnisher_address_overrides=body.furnisher_address_overrides,
         round_number=body.round_number,
         force_one_item_per_bureau=body.force_one_item_per_bureau,
+        max_items_per_bureau=body.max_items_per_bureau,
     )
     return build_plan(body.session_id, enriched, request)
 
