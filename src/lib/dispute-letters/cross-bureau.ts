@@ -1,3 +1,4 @@
+import { stripPositiveLate } from '@/lib/dispute-letters/bureau-coverage'
 import type { BureauCode, Tradeline } from '@/lib/dispute-letters/types'
 
 export type MismatchKind = 'cross_bureau_inconsistent' | 'consistent_inaccuracy' | 'other'
@@ -73,7 +74,9 @@ export function classifyMismatchKind(tl: Tradeline): { kind: MismatchKind; summa
     }
   }
 
-  const lateBlob = `${tl.status || ''} ${tl.remarks || ''} ${tl.payment_history || ''} ${tl.analysis_notes || ''}`.toLowerCase()
+  const lateBlob = stripPositiveLate(
+    `${tl.status || ''} ${tl.remarks || ''} ${tl.payment_history || ''} ${tl.analysis_notes || ''}`
+  ).toLowerCase()
   if ((lateBlob.includes('late') || lateBlob.includes('delinquent')) && bureaus.length >= 2) {
     return {
       kind: 'consistent_inaccuracy',

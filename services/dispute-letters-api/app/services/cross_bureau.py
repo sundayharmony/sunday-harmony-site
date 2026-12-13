@@ -75,7 +75,9 @@ def classify_mismatch_kind(tl: Tradeline) -> tuple[MismatchKind, str]:
             )
 
     # Same late language + listed on 2+ bureaus without structured conflict → consistent pool.
-    late_blob = f"{tl.status} {tl.remarks} {tl.payment_history} {tl.analysis_notes}".lower()
+    from app.services.credit_health import strip_positive_late
+
+    late_blob = strip_positive_late(f"{tl.status} {tl.remarks} {tl.payment_history} {tl.analysis_notes}").lower()
     if ("late" in late_blob or "delinquent" in late_blob) and len(set(bureaus)) >= 2:
         return (
             "consistent_inaccuracy",

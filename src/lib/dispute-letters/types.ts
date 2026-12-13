@@ -41,6 +41,8 @@ export interface CreditHealthSummary {
   recommended_actions: string[]
   per_bureau?: Partial<Record<BureauCode, PerBureauHealth>>
   score_origins?: Partial<Record<BureauCode, BureauScoreOrigin>>
+  /** Classification rules version (credit_health.py HEALTH_RULES_VERSION). */
+  rules_version?: number
 }
 
 export interface FactorAnalysis {

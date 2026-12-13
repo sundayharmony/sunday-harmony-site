@@ -1,6 +1,9 @@
 import { sanitizeTradelineDisputeReasons } from '@/lib/dispute-letters/dispute-reasons'
 import type { ParsedReport, RepairPriority, ReportHealth, Tradeline } from '@/lib/dispute-letters/types'
 
+/** Matches HEALTH_RULES_VERSION in credit_health.py; older saved health is re-scored by the API. */
+export const HEALTH_RULES_VERSION = 2
+
 const PRIORITY_RANK: Record<string, number> = {
   high: 0,
   medium: 1,
@@ -26,6 +29,7 @@ export function healthFromStoredReport(
   report: ParsedReport | null | undefined
 ): ReportHealth | null {
   if (!report?.credit_health || !report.tradelines?.length) return null
+  if ((report.credit_health.rules_version || 0) < HEALTH_RULES_VERSION) return null
   const tradelines = sanitizeTradelineDisputeReasons(report.tradelines)
   return {
     session_id: sessionId,

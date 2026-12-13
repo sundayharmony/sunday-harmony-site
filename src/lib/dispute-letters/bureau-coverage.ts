@@ -167,7 +167,14 @@ export function tradelineCoversBureau(tl: Tradeline, bureau: BureauCode): boolea
   return Boolean(accountForBureau(tl, bureau))
 }
 
-const POSITIVE_LATE_RE = /never\s+late|no\s+late(?:\s+payments?)?|\bnot\s+late\b/gi
+/** Clean payment-history phrases, including an all-zero "Times late 30/60/90: 0/0/0" (mirrors credit_health.py). */
+const POSITIVE_LATE_RE =
+  /never\s+late|no\s+late(?:\s+payments?)?|\bnot\s+late\b|(?:times\s+)?(?:30\/60\/90\s+(?:days\s+)?)?late(?:\s+30\/60\/90)?\s*:?\s*0\s*\/\s*0\s*\/\s*0\b/gi
+
+/** Text with clean payment-history phrases removed, so "late" only matches real lates. */
+export function stripPositiveLate(text: string): string {
+  return (text || '').replace(POSITIVE_LATE_RE, ' ')
+}
 const RESOLVED_DISPUTE_RE = /(?:previously\s+(?:in\s+)?)?dispute[\s\S]{0,80}?(?:now\s+)?resolved/gi
 const DEROG_RE =
   /collection|charge.?off|delinquent|\bpast\s+due\b|\blate\b|derog|\bunpaid\b|foreclos|reposs|\bin\s+dispute\b/i

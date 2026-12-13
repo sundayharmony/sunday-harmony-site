@@ -10,6 +10,10 @@ from app.models import (
 )
 from app.services.bureau_scores import parse_score_value
 
+# Bump when classify_category / priority rules change. The site re-scores saved
+# sessions whose health carries an older version (see stored-report-health.ts).
+HEALTH_RULES_VERSION = 2
+
 _PRIORITY_ORDER: dict[RepairPriority, int] = {
     "high": 0,
     "medium": 1,
@@ -19,10 +23,18 @@ _PRIORITY_ORDER: dict[RepairPriority, int] = {
 
 # Strip positive payment-history phrasing before scanning for derogatories.
 # Otherwise "never late" matches the substring "late" and inflates negative_count.
+# An all-zero late count ("Times late 30/60/90: 0/0/0") is a clean record too; older
+# reads saved it on every account, which made every account look late.
 _POSITIVE_LATE_PATTERN = re.compile(
-    r"never\s+late|no\s+late(?:\s+payments?)?|\bnot\s+late\b",
+    r"never\s+late|no\s+late(?:\s+payments?)?|\bnot\s+late\b|"
+    r"(?:times\s+)?(?:30/60/90\s+(?:days\s+)?)?late(?:\s+30/60/90)?\s*:?\s*0\s*/\s*0\s*/\s*0\b",
     re.I,
 )
+
+
+def strip_positive_late(text: str) -> str:
+    """Text with clean payment-history phrases removed, so "late" only matches real lates."""
+    return _POSITIVE_LATE_PATTERN.sub(" ", text or "")
 _RESOLVED_DISPUTE_PATTERN = re.compile(
     r"(?:previously\s+(?:in\s+)?)?dispute.{0,80}?(?:now\s+)?resolved",
     re.I | re.S,
@@ -36,17 +48,27 @@ _CLOSED_PATTERN = re.compile(
     r"\b(closed|paid\s*/\s*closed|paid\s+closed|paid\s+as\s+agreed|transferred|sold|inactive)\b",
     re.I,
 )
-_PAID_PATTERN = re.compile(r"\bpaid\b", re.I)
 _ZERO_BALANCE_PATTERN = re.compile(
     r"^(?:\$?\s*0(?:\.00)?|0|zero|n/?a|none|not\s+reported|-|—)?\s*$",
     re.I,
 )
 
 
+# Flags this module derives from the report on every refresh. They are dropped and
+# recomputed in enrich_tradeline and never read back as evidence: a saved
+# "closed_derogatory" contains "derog", so reading it kept an account negative after
+# the reader was fixed (or after a wrong first read) on every later refresh.
+_AUTO_FLAGS = frozenset({"closed_account", "obsolete_negative", "closed_derogatory"})
+
+
+def _evidence_flags(tl: Tradeline) -> list[str]:
+    return [f for f in (tl.legal_flags or []) if f not in _AUTO_FLAGS]
+
+
 def _blob(tl: Tradeline) -> str:
     return (
         f"{tl.status} {tl.remarks} {tl.account_type} {tl.past_due} "
-        f"{tl.payment_history} {' '.join(tl.legal_flags)}"
+        f"{tl.payment_history} {' '.join(_evidence_flags(tl))}"
     )
 
 
@@ -102,21 +124,11 @@ def is_clean_profile_removal_target(tl: Tradeline) -> bool:
     category = classify_category(tl)
     if category in ("collection", "charge_off"):
         return True
-    if "obsolete_negative" in tl.legal_flags or "closed_derogatory" in tl.legal_flags:
-        return True
-    closed = is_closed_tradeline(tl)
-    if not closed:
-        return False
     # Closed accounts with any derogatory reporting — late history, past due, etc.
-    if is_negative_tradeline(tl):
-        return True
-    # Paid/closed with zero balance still showing as a negative-looking entry
-    if _PAID_PATTERN.search(_blob(tl)) and is_zero_or_blank_balance(tl):
-        # Only treat as removal target when there is something to challenge
-        # (remarks, past-due, or analyst notes) — leave pristine positive closed alone.
-        if tl.past_due or tl.remarks or tl.analysis_notes or tl.suggested_dispute_reason:
-            return True
-    return False
+    # A closed account paid as agreed is positive history: never a removal target.
+    # (Remarks like "Closed Or Paid", a "$0.00" past due or our own suggested
+    # reason used to count as "something to challenge" and flagged clean accounts.)
+    return is_closed_tradeline(tl) and is_negative_tradeline(tl)
 
 
 def classify_category(tl: Tradeline) -> str:
@@ -236,7 +248,7 @@ def enrich_tradeline(tl: Tradeline) -> Tradeline:
     tl.item_category = classify_category(tl)
     tl.repair_priority = score_priority(tl)
 
-    flags = list(tl.legal_flags or [])
+    flags = _evidence_flags(tl)
     if is_closed_tradeline(tl) and "closed_account" not in flags:
         flags.append("closed_account")
     if is_clean_profile_removal_target(tl) and "obsolete_negative" not in flags:
@@ -307,6 +319,7 @@ def build_health_summary(report: ParsedReport, agent_health: dict | None = None)
         high_priority_count=high,
         repair_summary=report.analysis_summary,
         recommended_actions=_default_actions(tradelines, high, collections, removal),
+        rules_version=HEALTH_RULES_VERSION,
     )
     return merge_agent_health(agent_health, summary)
 
