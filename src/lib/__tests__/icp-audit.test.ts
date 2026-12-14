@@ -45,10 +45,15 @@ describe('icp audit', () => {
     assert.ok(!/Mac\b/.test(email.text), 'signed as Sunday Harmony')
   })
 
-  it('blocks low scores, suppressed leads and missing unsubscribe', () => {
+  it('blocks suppressed leads and missing unsubscribe', () => {
     const email = renderAuditEmail({ audit: buildAudit(lead), auditUrl, unsubscribeUrl: 'https://x/unsubscribe/preview-disabled' })
     const issues = auditEmailIssues(email, { score: 49, suppressed: true, auditUrl })
-    for (const i of ['missing_unsubscribe', 'score_below_50', 'suppressed']) assert.ok(issues.includes(i), i)
+    for (const i of ['missing_unsubscribe', 'suppressed']) assert.ok(issues.includes(i), i)
+  })
+
+  it('does not block fit leads scoring under 50', () => {
+    const email = renderAuditEmail({ audit: buildAudit(lead), auditUrl, unsubscribeUrl, firstName: 'Sam' })
+    assert.deepEqual(auditEmailIssues(email, { score: 30, suppressed: false, auditUrl }), [])
   })
 
   it('builds a PDF', async () => {

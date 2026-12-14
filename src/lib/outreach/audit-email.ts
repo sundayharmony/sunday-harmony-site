@@ -1,4 +1,4 @@
-// Free-audit email for leads scoring 50+. Plain template, no AI, no prices.
+// Free-audit email for every fit lead with a working email. Plain template, no AI, no prices.
 import type { Audit } from '@/lib/icp-audit'
 import { MARKETING_READ_MAILBOX, OUTREACH_MAILING_ADDRESS } from './constants'
 import { copyIssues, escapeHtml } from './copy-rules'
@@ -7,7 +7,6 @@ import { htmlHasRealUnsubscribe } from './tokens'
 /** Cold outreach sends from sales@ (CLAUDE.md outreach rules). */
 export const AUDIT_SENDER_EMAIL = MARKETING_READ_MAILBOX
 export const AUDIT_SENDER_DISPLAY = 'Sunday Harmony'
-export const AUDIT_MIN_SCORE = 50
 
 export type AuditEmail = { subject: string; preheader: string; html: string; text: string }
 
@@ -154,7 +153,6 @@ export function auditEmailIssues(email: AuditEmail, opts: { score: number | null
   if (!htmlHasRealUnsubscribe(email.html)) issues.push('missing_unsubscribe')
   if (!email.html.includes(opts.auditUrl)) issues.push('missing_audit_link')
   if (/\$\s?\d/.test(all)) issues.push('price_in_email')
-  if ((opts.score ?? 0) < AUDIT_MIN_SCORE) issues.push('score_below_50')
   if (opts.suppressed) issues.push('suppressed')
   for (const issue of copyIssues(email.text)) issues.push(issue)
   return issues

@@ -92,7 +92,7 @@ export default function SalesKitPage() {
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Every call, three steps</p>
         <ol className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-3">
           {[
-            ['Open their audit', 'Leads scored 50+ already got it by email. Read “Fix these first” before you dial.'],
+            ['Open their audit', 'Fit leads with an email already got it. Read “Fix these first” before you dial.'],
             ['Talk about fix #1', 'Lead with what you found, not the pitch. Ask, then listen.'],
             ['Book or offer, then log it', 'Book the free 30-minute call or make the offer. Logging the call books the next follow-up.'],
           ].map(([heading, body], i) => (
