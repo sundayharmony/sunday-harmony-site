@@ -1,3 +1,4 @@
+import { easternToday } from '@/lib/date-only'
 import { deriveIntakeClassification } from '@/lib/credit-funding-classify'
 import type { IntakeFormPayload } from '@/lib/credit-funding-validation'
 import { buildFundingGoalsSummary } from '@/lib/credit-funding-validation'
@@ -67,7 +68,7 @@ export function buildFundingAppSubmission(input: FundingAppInput): {
       agreeTerms: true,
     },
     typedSignature: fullName,
-    signatureDate: new Date().toISOString().slice(0, 10),
+    signatureDate: easternToday(),
   }
   const classification = deriveIntakeClassification(payload.creditGoals, payload.fundingUse)
   if (classification.serviceType !== 'credit_and_funding') {

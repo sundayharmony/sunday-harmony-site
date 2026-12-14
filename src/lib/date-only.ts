@@ -21,3 +21,16 @@ export function todayDateOnly(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
+
+/**
+ * Today's date ("YYYY-MM-DD") in New York, for dates the server stamps on agreements and
+ * signatures. The server runs in UTC, where it is already tomorrow every US evening.
+ */
+export function easternToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
