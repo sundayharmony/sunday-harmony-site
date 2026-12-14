@@ -1,3 +1,4 @@
+import { easternToday } from '@/lib/date-only'
 import { createMeeting, getAllMeetings, syncClientFromLead } from '@/lib/crm-db'
 import { listScheduledBookings } from '@/lib/consultation-db'
 import {
@@ -1102,7 +1103,7 @@ export async function sendProspectAgreement(
     package_price: price,
     price_type: priceType,
     custom_scope: scope || undefined,
-    effective_date: new Date().toISOString().slice(0, 10),
+    effective_date: easternToday(),
     created_by: actor.userId || actor.email || 'sales',
   })
   if (!created) throw new Error('Could not create the agreement')
@@ -1276,7 +1277,7 @@ export async function loadMarketingToday(role?: string | null) {
       columns: 'id, client_id, status, due_date',
       limit: 500,
     })
-    const today = new Date().toISOString().slice(0, 10)
+    const today = easternToday()
     const dated = tasks.filter((task) => task.due_date)
     due = dated.length
     onTime = dated.filter((task) => task.status === 'completed' || String(task.due_date) >= today).length

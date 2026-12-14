@@ -1,3 +1,4 @@
+import { easternToday } from '@/lib/date-only'
 import {
   decryptFieldOrLegacy,
   encryptField,
@@ -277,7 +278,7 @@ export function buildPartialEncryptedApplicationRow(
     typed_signature: payload.typedSignature.trim()
       ? encryptField(payload.typedSignature)
       : existing?.typed_signature || encryptField(''),
-    signature_date: payload.signatureDate || existing?.signature_date || new Date().toISOString().slice(0, 10),
+    signature_date: payload.signatureDate || existing?.signature_date || easternToday(),
     business_profile: Object.keys(payload.businessProfile || {}).length
       ? serializeBusinessProfileForDb(payload.businessProfile)
       : existing?.business_profile || {},
@@ -445,7 +446,7 @@ export function buildInvitePrefillFromApplication(app: CreditFundingApplication)
     businessProfile,
     einSet,
     consent: app.consent_data || { accurateInfo: false, authorizeReview: false, agreeTerms: false },
-    signatureDate: app.signature_date || new Date().toISOString().slice(0, 10),
+    signatureDate: app.signature_date || easternToday(),
     ...secretSetFlags,
     // High-sensitivity fields: presence flags only — never plaintext over the public invite API
     dateOfBirth: '',
@@ -484,7 +485,7 @@ export function buildEncryptedInvitationRow(params: {
     funding_goals: '',
     consent_data: {},
     typed_signature: encryptField('Pending'),
-    signature_date: new Date().toISOString().slice(0, 10),
+    signature_date: easternToday(),
     status: 'invitation_pending',
     service_type: 'credit_and_funding',
     credit_funding_client_status: 'intake_started',
