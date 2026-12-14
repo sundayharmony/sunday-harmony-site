@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, useEffect, useRef } from 'react'
+import { todayDateOnly } from '@/lib/date-only'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import DocumentUploadStep from '@/components/credit-funding/DocumentUploadStep'
@@ -159,7 +160,7 @@ const initialState: FormState = {
   businessProfile: {},
   consent: { accurateInfo: false, authorizeReview: false, agreeTerms: false },
   typedSignature: '',
-  signatureDate: new Date().toISOString().slice(0, 10),
+  signatureDate: todayDateOnly(),
   shHpField: '',
   accountPassword: '',
   accountPasswordConfirm: '',
