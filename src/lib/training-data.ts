@@ -41,7 +41,7 @@ export const companyProcess = [
   {
     step: 1,
     title: 'Free audit',
-    description: 'We check the Google profile, website, branding, social media, marketing and systems, and rank what to fix first. Leads scored 50+ get it by email automatically.',
+    description: 'We check the Google profile, website, branding, social media, marketing and systems, and rank what to fix first. Every fit lead with an email gets it automatically.',
   },
   {
     step: 2,
@@ -318,7 +318,7 @@ export const closerSopModules: CloserSopModule[] = [
     id: 'audit-sequence',
     title: 'The free audit sends itself',
     sopSections: '03, 08',
-    summary: 'Leads scored 50+ with an email get a free online audit from sales@ automatically. You do not write or send cold emails.',
+    summary: 'Every fit lead with an email gets a free online audit from sales@ automatically. You do not write or send cold emails.',
     bullets: [
       'The sequence: the audit on day 0, a nudge on day 3, a last note on day 7, all in one thread. It sends Tue–Thu only, best scores first, within a daily warm-up cap.',
       'The audit checks six areas: Google profile, website, branding, social media, marketing, and systems (booking, forms, payments). Each area names the package that fixes it.',

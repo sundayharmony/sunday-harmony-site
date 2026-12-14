@@ -18,7 +18,7 @@ Read by every Claude Code session in this repo. Mirrors the Sunday Harmony Proje
 - Send Tue–Thu only. Send every qualified prospect ready that day, within a warm-up cap: start ~75/day, +25% per send day while bounces <3% and spam complaints ~0; pause and alert MC otherwise. Overflow rolls to the next send day.
 - Fully automatic: no manual approval. Code pre-send checks (no blank merge fields, footer + unsubscribe present, audit link loads, not suppressed); after every batch the system reviews results and adjusts.
 - Urgency only if true (e.g. ~8 projects/week capacity). Only real proof; no invented testimonials or results.
-- Leads already emailed get the audit as a new email if they score 50+.
+- Every fit lead with a working email gets the audit email, whatever its score (MC, 2026-12-14). Leads already emailed get it as a new email.
 - Ask MC questions before starting anything new; after that, act without further approval.
 
 ## Copy rules
