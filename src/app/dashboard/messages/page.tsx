@@ -15,6 +15,8 @@ interface MessageData {
   attachments?: PublicAttachment[]
 }
 
+const LOAD_ERROR = "We couldn't load your messages. We'll keep trying; refresh if this stays."
+
 export default function MessagesPage() {
   const { data: session } = useSession()
   const [messages, setMessages] = useState<MessageData[]>([])
@@ -29,13 +31,14 @@ export default function MessagesPage() {
   async function fetchMessages(sync = false) {
     try {
       const res = await fetch(sync ? '/api/dashboard/messages?sync=1' : '/api/dashboard/messages')
-      if (res.ok) {
-        const parsed = parseThreadPayload(await res.json())
-        setMessages(parsed.messages)
-        setFiles(parsed.files)
-      }
+      if (!res.ok) throw new Error(`Messages request failed (${res.status})`)
+      const parsed = parseThreadPayload(await res.json())
+      setMessages(parsed.messages)
+      setFiles(parsed.files)
+      setError((current) => (current === LOAD_ERROR ? '' : current))
     } catch (err) {
       console.error('Failed to load messages', err)
+      setError(LOAD_ERROR)
     } finally {
       setLoading(false)
     }
