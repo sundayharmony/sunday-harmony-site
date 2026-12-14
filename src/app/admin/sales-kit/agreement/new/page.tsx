@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { todayDateOnly } from '@/lib/date-only'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { packages } from '@/lib/data'
@@ -31,7 +32,7 @@ export default function NewAgreementPage() {
     package_price: '',
     price_type: 'one-time',
     custom_scope: '',
-    effective_date: new Date().toISOString().split('T')[0],
+    effective_date: todayDateOnly(),
   })
 
   function handlePackageChange(tier: string) {

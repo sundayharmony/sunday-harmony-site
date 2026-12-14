@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import { formatDateOnly } from '@/lib/date-only'
 import { useSearchParams } from 'next/navigation'
 import { packages } from '@/lib/data'
 
@@ -284,7 +285,7 @@ export default function SignDocumentPage({ params }: { params: Promise<{ id: str
               <div className="pt-4 border-t border-brand-border">
                 <div className="text-xs font-semibold text-brand-dim uppercase tracking-wide mb-1">Effective Date</div>
                 <div className="text-brand-text">
-                  {new Date(document.effective_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                  {formatDateOnly(document.effective_date, 'long')}
                 </div>
               </div>
             )}

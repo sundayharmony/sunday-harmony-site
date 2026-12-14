@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
+import { todayDateOnly } from '@/lib/date-only'
 import BusinessInfoSection from '@/components/credit-funding/BusinessInfoSection'
 import SsnInputField from '@/components/credit-funding/SsnInputField'
 import {
@@ -56,7 +57,7 @@ const emptyForm = (): DraftFormState => ({
   businessProfile: {},
   consent: { accurateInfo: false, authorizeReview: false, agreeTerms: false },
   typedSignature: '',
-  signatureDate: new Date().toISOString().slice(0, 10),
+  signatureDate: todayDateOnly(),
 })
 
 type UploadedDoc = {
