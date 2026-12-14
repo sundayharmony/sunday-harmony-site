@@ -57,6 +57,7 @@ export default function BillingPage() {
   const [client, setClient] = useState<ClientData | null>(null)
   const [invoices, setInvoices] = useState<StripeInvoiceRow[]>([])
   const [invoiceNote, setInvoiceNote] = useState<string | null>(null)
+  const [invoicesFailed, setInvoicesFailed] = useState(false)
   const [loading, setLoading] = useState(true)
 
   const load = async () => {
@@ -67,12 +68,20 @@ export default function BillingPage() {
       ])
       const profile = profileRes.ok ? await profileRes.json() : null
       setClient(profile)
-      const invPayload = invRes.ok ? await invRes.json().catch(() => ({})) : {}
-      setInvoices(Array.isArray(invPayload.invoices) ? invPayload.invoices : [])
-      setInvoiceNote(typeof invPayload.message === 'string' ? invPayload.message : null)
+      const invPayload = invRes.ok ? await invRes.json().catch(() => null) : null
+      setInvoicesFailed(!invPayload)
+      setInvoices(Array.isArray(invPayload?.invoices) ? invPayload.invoices : [])
+      setInvoiceNote(
+        !invPayload
+          ? "We couldn't load your invoices right now. Refresh to try again."
+          : typeof invPayload.message === 'string'
+            ? invPayload.message
+            : null
+      )
     } catch {
       setClient(null)
       setInvoices([])
+      setInvoicesFailed(true)
     } finally {
       setLoading(false)
     }
@@ -132,11 +141,11 @@ export default function BillingPage() {
         />
         <StatCard
           label="Total Paid"
-          value={formatMoneyCents(totalPaid, invoices[0]?.currency || 'usd')}
+          value={invoicesFailed ? '—' : formatMoneyCents(totalPaid, invoices[0]?.currency || 'usd')}
         />
         <StatCard
           label="Payment Status"
-          value={(client.billing_status || 'not_started').replace('_', ' ')}
+          value={(client.billing_status || 'not_started').replaceAll('_', ' ')}
         />
       </div>
 
