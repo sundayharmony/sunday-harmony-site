@@ -53,7 +53,7 @@ function CancelForm() {
             type="button"
             onClick={() => void cancel()}
             disabled={busy}
-            className="px-6 py-3 rounded-lg bg-brand-text text-white text-sm font-semibold disabled:opacity-50"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-brand-text px-6 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {busy ? 'Cancelling…' : 'Cancel the consultation'}
           </button>
@@ -67,7 +67,7 @@ export default function CancelConsultationPage() {
   return (
     <HomeMotion>
       <Navbar />
-      <main id="main" className="pt-[var(--nav-total-height)] bg-white min-h-screen">
+      <main id="main" className="pt-[var(--nav-total-height)] min-h-screen">
         <Suspense fallback={<p className="px-7 py-20 text-sm text-brand-muted">Loading…</p>}>
           <CancelForm />
         </Suspense>
