@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { formatDateOnly } from '@/lib/date-only'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 interface Client {
@@ -384,7 +385,7 @@ export default function AdminTasksPage() {
                         </span>
                         {task.due_date && (
                           <span className="text-[10px] text-brand-dim">
-                            Due: {new Date(task.due_date).toLocaleDateString()}
+                            Due: {formatDateOnly(task.due_date)}
                           </span>
                         )}
                       </div>

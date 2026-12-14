@@ -22,17 +22,18 @@ interface DocumentData {
 export default function ClientDocumentsPage() {
   const [documents, setDocuments] = useState<DocumentData[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   useEffect(() => {
     async function fetchDocuments() {
       try {
         const res = await fetch('/api/dashboard/documents')
-        if (res.ok) {
-          const data = await res.json()
-          setDocuments(data)
-        }
+        if (!res.ok) throw new Error(`Documents request failed (${res.status})`)
+        const data = await res.json()
+        setDocuments(Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Failed to load documents', err)
+        setLoadFailed(true)
       } finally {
         setLoading(false)
       }
@@ -62,7 +63,14 @@ export default function ClientDocumentsPage() {
         </p>
       </div>
 
-      {documents.length === 0 ? (
+      {loadFailed ? (
+        <div role="alert" className="bg-brand-paper rounded-[20px] border border-brand-border p-8 text-center">
+          <h2 className="text-lg font-bold text-brand-text mb-2">We couldn&apos;t load your documents</h2>
+          <p className="text-sm text-brand-muted">
+            Refresh the page in a moment. If it keeps happening, send us a message and we&apos;ll resend the link.
+          </p>
+        </div>
+      ) : documents.length === 0 ? (
         <div className="bg-white rounded-2xl border border-brand-border p-8 text-center">
           <div className="text-4xl mb-4">📄</div>
           <h2 className="text-lg font-bold text-brand-text mb-2">No Documents Yet</h2>

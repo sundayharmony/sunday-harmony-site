@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { formatDateOnly } from '@/lib/date-only';
 
 interface Task {
   id: string;
@@ -43,13 +44,7 @@ export default function TasksPage() {
   }, []);
 
   // Format date
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
+  const formatDate = (dateString: string): string => formatDateOnly(dateString);
 
   // Get status label
   const getStatusLabel = (status: string): string => {
