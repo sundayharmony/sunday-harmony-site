@@ -427,6 +427,6 @@ export async function readReportPicturesInBrowser(file: File, say: Say): Promise
       await worker.terminate()
     }
   } finally {
-    await pdf.destroy()
+    await pdf.loadingTask.destroy()
   }
 }

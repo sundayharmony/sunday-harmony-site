@@ -34,7 +34,7 @@
     "nodemailer": "^10.6.7",
     "otpauth": "^9.5.1",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^5.7.284",
+    "pdfjs-dist": "^6.5.438",
     "pdfkit": "^0.17.2",
     "pg": "^8.22.0",
     "qrcode": "^1.5.4",
