@@ -9,6 +9,7 @@ import {
   type StaffTodoPriority,
   type StaffTodoStatus,
 } from '@/lib/staff-todo-labels'
+import { formatDateOnly, todayDateOnly } from '@/lib/date-only'
 
 type StaffTodoView = {
   id: string
@@ -160,11 +161,17 @@ function AdminTodosBoard() {
 
   async function patchTodo(id: string, patch: Record<string, unknown>) {
     setError('')
-    const res = await fetch(`/api/admin/todos/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    })
+    let res: Response
+    try {
+      res = await fetch(`/api/admin/todos/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      })
+    } catch {
+      setError('Failed to update todo. Check your connection and try again.')
+      return
+    }
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       setError(data.error || 'Failed to update todo')
@@ -175,7 +182,13 @@ function AdminTodosBoard() {
 
   async function removeTodo(id: string) {
     if (!window.confirm('Delete this todo?')) return
-    const res = await fetch(`/api/admin/todos/${id}`, { method: 'DELETE' })
+    let res: Response
+    try {
+      res = await fetch(`/api/admin/todos/${id}`, { method: 'DELETE' })
+    } catch {
+      setError('Failed to delete todo. Check your connection and try again.')
+      return
+    }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}))
       setError(data.error || 'Failed to delete todo')
@@ -183,6 +196,8 @@ function AdminTodosBoard() {
     }
     setTodos((prev) => prev.filter((todo) => todo.id !== id))
   }
+
+  const today = todayDateOnly()
 
   return (
     <div>
@@ -363,7 +378,12 @@ function AdminTodosBoard() {
                   </div>
                   <div>
                     Created by {todo.created_by_name}
-                    {todo.due_date ? ` · Due ${todo.due_date}` : ''}
+                    {todo.due_date ? ` · Due ${formatDateOnly(todo.due_date)}` : ''}
+                    {todo.due_date &&
+                    todo.due_date < today &&
+                    (todo.status === 'open' || todo.status === 'in_progress') ? (
+                      <span className="font-semibold text-red-700"> · Overdue</span>
+                    ) : null}
                   </div>
                 </div>
               </div>
