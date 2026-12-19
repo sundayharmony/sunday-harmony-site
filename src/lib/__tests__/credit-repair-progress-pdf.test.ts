@@ -393,7 +393,9 @@ describe('credit repair progress PDF render', () => {
     const direct = await buildCreditRepairProgressPdfBuffer(prepared)
     assert.equal(direct.subarray(0, 5).toString(), '%PDF-')
 
-    const pdfText = direct.toString('latin1')
+    // Compressed stream bytes (images, fonts, page content) are binary and can contain any
+    // byte pair, so they change with the generated date. Only check the readable PDF objects.
+    const pdfText = direct.toString('latin1').replace(/stream\r?\n[\s\S]*?endstream/g, '')
     assert.ok(!pdfText.includes("!'"), `unexpected garbled chars in PDF: ${pdfText.slice(0, 500)}`)
   })
 
