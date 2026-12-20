@@ -182,13 +182,17 @@ export default function AdminConsultationsPage() {
 
   const load = useCallback(async () => {
     setError('')
-    const res = await fetch('/api/admin/consultations')
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      setError(data.error || 'Could not load consultations')
-      return
+    try {
+      const res = await fetch('/api/admin/consultations')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error || 'Could not load consultations')
+        return
+      }
+      apply(data)
+    } catch {
+      setError('Could not load consultations. Check your connection and refresh.')
     }
-    apply(data)
   }, [apply])
 
   useEffect(() => {
@@ -208,6 +212,8 @@ export default function AdminConsultationsPage() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
+    // Until the saved hours load, the form holds defaults (every day closed); saving would wipe them.
+    if (!payload) return
     if (invalidDay >= 0) {
       setError(`${WEEKDAYS[invalidDay]} ends before it starts.`)
       return
@@ -476,7 +482,7 @@ export default function AdminConsultationsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <button
             type="submit"
-            disabled={saving || invalidDay >= 0}
+            disabled={!payload || saving || invalidDay >= 0}
             className="px-5 py-3 bg-brand-text text-white text-sm font-semibold rounded-[10px] disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save availability'}
