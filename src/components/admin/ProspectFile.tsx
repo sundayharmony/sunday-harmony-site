@@ -291,7 +291,13 @@ export default function ProspectFile({ id }: { id: string }) {
 
   useEffect(() => {
     void (async () => {
-      const res = await fetch(`/api/admin/pipeline/${id}`)
+      let res: Response
+      try {
+        res = await fetch(`/api/admin/pipeline/${id}`)
+      } catch {
+        setError('Could not open this prospect. Check your connection and refresh.')
+        return
+      }
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         setError(typeof data.error === 'string' ? data.error : 'Could not open this prospect.')

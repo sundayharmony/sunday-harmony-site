@@ -333,7 +333,14 @@ export default function MarketingPipeline({
   })
 
   async function load() {
-    const res = await fetch('/api/admin/pipeline')
+    let res: Response
+    try {
+      res = await fetch('/api/admin/pipeline')
+    } catch {
+      setError('Could not load the pipeline. Check your connection and refresh.')
+      setLoaded(true)
+      return
+    }
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       setError(typeof data.error === 'string' ? data.error : 'Could not load the pipeline.')
