@@ -44,8 +44,18 @@ export default async function BookConsultationPage() {
             <ConsultationBooker initial={initial} loadError={loadError} />
             <p className="mt-6 text-sm text-brand-muted">
               Prefer to write?{' '}
-              <a href="/contact#message" className="font-semibold text-brand-text hover:text-accent-ink">
+              <a
+                href="/contact#message"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:text-accent-ink"
+              >
                 Send a message
+              </a>{' '}
+              or call{' '}
+              <a
+                href="tel:+16094004459"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:text-accent-ink"
+              >
+                (609) 400-4459
               </a>
             </p>
           </div>
