@@ -9,12 +9,12 @@ export default function Footer() {
       <div className="max-w-[1100px] mx-auto px-7">
         <div className="flex justify-between items-center flex-wrap gap-5">
           <BrandLogo height={34} href="/" />
-          <div className="flex gap-7 flex-wrap">
+          <div className="flex flex-wrap gap-x-7">
             {siteNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-[13px] text-brand-dim hover:text-brand-text transition-colors"
+                className="inline-flex min-h-11 items-center text-[13px] text-brand-dim hover:text-brand-text transition-colors"
               >
                 {link.label}
               </Link>
@@ -23,7 +23,7 @@ export default function Footer() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-[13px] text-brand-dim hover:text-brand-text transition-colors"
+                className="inline-flex min-h-11 items-center text-[13px] text-brand-dim hover:text-brand-text transition-colors"
               >
                 {link.label}
               </Link>
