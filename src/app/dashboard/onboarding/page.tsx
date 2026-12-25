@@ -156,7 +156,7 @@ export default function OnboardingPage() {
   if (!data) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-brand-text">Unable to load onboarding form</p>
+        <p className="text-brand-text">We couldn&apos;t load your onboarding form. Refresh the page to try again.</p>
       </div>
     );
   }
@@ -248,21 +248,28 @@ export default function OnboardingPage() {
 
           {/* Social Accounts */}
           <div className="bg-white border border-brand-border rounded-2xl p-6">
-            <label className="block text-brand-text font-serif text-lg mb-4">
+            <p className="block text-brand-text font-serif text-lg mb-4">
               Social Media Accounts
-            </label>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {['instagram', 'facebook', 'tiktok', 'linkedin', 'twitter', 'website'].map((platform) => (
                 <div key={platform}>
-                  <label className="block text-brand-text text-sm font-medium mb-2 capitalize">
+                  <label
+                    htmlFor={`onboarding-social-${platform}`}
+                    className="block text-brand-text text-sm font-medium mb-2 capitalize"
+                  >
                     {platform}
                   </label>
                   <input
+                    id={`onboarding-social-${platform}`}
                     type="text"
+                    inputMode={platform === 'website' ? 'url' : 'text'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     value={(data.social_accounts || {})[platform as keyof typeof data.social_accounts] || ''}
                     onChange={(e) => handleSocialAccountChange(platform, e.target.value)}
                     placeholder={`Your ${platform} ${platform === 'website' ? 'URL' : 'handle or URL'}`}
-                    className="w-full px-4 py-2 border border-brand-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20 text-brand-text placeholder:text-brand-dim text-sm"
+                    className="w-full min-h-11 px-4 py-3 border border-brand-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20 text-brand-text placeholder:text-brand-dim text-sm"
                   />
                 </div>
               ))}
