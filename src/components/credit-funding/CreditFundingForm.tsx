@@ -846,17 +846,17 @@ export default function CreditFundingForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className={labelClass} htmlFor={fid('fullName')}>Your name *</label>
-              <input id={fid('fullName')} name="fullName" className={inputClass} value={form.fullName} onChange={(e) => update('fullName', e.target.value)} />
+              <input id={fid('fullName')} name="fullName" autoComplete="name" className={inputClass} value={form.fullName} onChange={(e) => update('fullName', e.target.value)} />
               {errors.fullName && <p className="text-xs text-brand-red mt-1">{errors.fullName}</p>}
             </div>
             <div>
               <label className={labelClass} htmlFor={fid('email')}>Email *</label>
-              <input id={fid('email')} name="email" type="email" className={inputClass} value={form.email} onChange={(e) => update('email', e.target.value)} />
+              <input id={fid('email')} name="email" type="email" autoComplete="email" className={inputClass} value={form.email} onChange={(e) => update('email', e.target.value)} />
               {errors.email && <p className="text-xs text-brand-red mt-1">{errors.email}</p>}
             </div>
             <div>
               <label className={labelClass} htmlFor={fid('phone')}>Phone *</label>
-              <input id={fid('phone')} name="phone" type="tel" className={inputClass} value={form.phone} onChange={(e) => update('phone', e.target.value)} />
+              <input id={fid('phone')} name="phone" type="tel" autoComplete="tel" className={inputClass} value={form.phone} onChange={(e) => update('phone', e.target.value)} />
               {errors.phone && <p className="text-xs text-brand-red mt-1">{errors.phone}</p>}
             </div>
           </div>
