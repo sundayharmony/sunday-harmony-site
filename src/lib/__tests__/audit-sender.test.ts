@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { buildAudit } from '../icp-audit'
 import { renderAuditFollowUp } from '../outreach/audit-email'
 import { buildAuditMime, isSendDay, shouldPauseForBounces, warmupCap } from '../outreach/audit-sender'
+import { checkedBounceSample } from '../outreach/audit-schedule'
 
 describe('audit sender rules', () => {
   it('sends Tue–Thu only, in Eastern time', () => {
@@ -22,6 +23,18 @@ describe('audit sender rules', () => {
     assert.equal(shouldPauseForBounces(75, 2), false)
     assert.equal(shouldPauseForBounces(75, 3), true)
     assert.equal(shouldPauseForBounces(5, 1), false)
+  })
+
+  it('rates bounces over checked sends only, so a day bigger than one bounce check still pauses', () => {
+    const day = [
+      ...Array.from({ length: 193 }, () => ({ status: 'sent', bounce_checked_at: '2027-01-06T15:00:00Z' })),
+      ...Array.from({ length: 7 }, () => ({ status: 'bounced', bounce_checked_at: '2027-01-06T15:00:00Z' })),
+      ...Array.from({ length: 86 }, () => ({ status: 'sent', bounce_checked_at: null })),
+    ]
+    const sample = checkedBounceSample(day)
+    assert.deepEqual(sample, { checked: 200, bounced: 7 })
+    assert.equal(shouldPauseForBounces(sample.checked, sample.bounced), true)
+    assert.equal(shouldPauseForBounces(day.length, 7), false)
   })
 
   it('builds a plain MIME message from sales@ with one-click unsubscribe and no attachment', () => {

@@ -6,7 +6,7 @@ import { legacyLeadStatusForStage, marketingStatusForStage, stageFromStorage, st
 import { collectDeepAudit } from '@/lib/icp-deep-audit'
 import { getSupabase } from '@/lib/supabase'
 import { envKillSwitchOn, mailingAddressIsValid } from './activation'
-import { easternDay, isSendDay, shouldPauseForBounces, warmupCap } from './audit-schedule'
+import { checkedBounceSample, easternDay, isSendDay, shouldPauseForBounces, warmupCap } from './audit-schedule'
 import { AUDIT_SENDER_DISPLAY, AUDIT_SENDER_EMAIL, auditEmailIssues, auditLinkLoads, renderAuditEmail, renderAuditFollowUp, type AuditEmail } from './audit-email'
 import { MARKETING_READ_MAILBOX } from './constants'
 import { normalizeEmail } from './email-address'
@@ -52,7 +52,7 @@ type LeadRow = AuditLead & {
   pipeline_stage: string | null
   replied_at: string | null
 }
-type SendRow = { lead_id: string; step: number; status: string; sent_at: string; subject: string; gmail_thread_id: string | null; email: string }
+type SendRow = { lead_id: string; step: number; status: string; sent_at: string; subject: string; gmail_thread_id: string | null; email: string; bounce_checked_at: string | null }
 
 const LEAD_FIELDS = 'id, business, location_text, icp_score, icp_band, icp_data, email, first_name, pipeline_stage, replied_at'
 const CLOSED_STAGES = new Set(['offer_made', 'won', 'lost_nurture'])
@@ -102,6 +102,7 @@ async function checkBounces(limit: number): Promise<{ checked: number; bounced: 
     .is('bounce_checked_at', null)
     .lt('sent_at', cutoff)
     .not('gmail_thread_id', 'is', null)
+    .order('sent_at', { ascending: true })
     .limit(limit)
   let bounced = 0
   for (const row of (data || []) as Array<{ id: string; email: string; gmail_thread_id: string }>) {
@@ -220,7 +221,7 @@ export async function runAuditSender(opts: { now?: Date; force?: boolean; deadli
   summary.bounceCheck = await checkBounces(200)
 
   // Warm-up: count earlier send days, and pause if the last send day bounced too much.
-  const { data: history } = await db.from('audit_email_sends').select('lead_id, step, status, sent_at, subject, gmail_thread_id, email').order('sent_at', { ascending: false }).limit(5000)
+  const { data: history } = await db.from('audit_email_sends').select('lead_id, step, status, sent_at, subject, gmail_thread_id, email, bounce_checked_at').order('sent_at', { ascending: false }).limit(5000)
   const rows = (history || []) as SendRow[]
   const days = Array.from(new Set(rows.filter((r) => r.status !== 'failed').map((r) => easternDay(new Date(r.sent_at)).date))).filter((d) => d !== day.date)
   const lastDay = days.sort().at(-1)
@@ -234,9 +235,10 @@ export async function runAuditSender(opts: { now?: Date; force?: boolean; deadli
   const resumedAfterLast = Boolean(lastDay && resumed?.[0] && easternDay(new Date(resumed[0].created_at as string)).date >= lastDay)
   if (lastDay && !resumedAfterLast) {
     const last = rows.filter((r) => r.status !== 'failed' && easternDay(new Date(r.sent_at)).date === lastDay)
-    if (shouldPauseForBounces(last.length, last.filter((r) => r.status === 'bounced').length)) {
+    const sample = checkedBounceSample(last)
+    if (shouldPauseForBounces(sample.checked, sample.bounced)) {
       summary.paused = `bounce_rate_over_3pct_on_${lastDay}`
-      await db.from('outreach_audit_events').insert({ actor_type: 'system', actor_id: 'audit-sender', action: 'audit_sender_paused', entity_type: 'campaign', payload: { lastDay, sent: last.length } })
+      await db.from('outreach_audit_events').insert({ actor_type: 'system', actor_id: 'audit-sender', action: 'audit_sender_paused', entity_type: 'campaign', payload: { lastDay, sent: last.length, checked: sample.checked, bounced: sample.bounced } })
       return { ...summary, ok: false, reason: summary.paused }
     }
   }
