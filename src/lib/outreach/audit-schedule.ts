@@ -27,6 +27,16 @@ export function shouldPauseForBounces(sent: number, bounced: number): boolean {
   return sent >= 10 && bounced / sent > BOUNCE_PAUSE_RATE
 }
 
+/**
+ * Bounce sample for one send day: only sends the bounce check has already read.
+ * The check reads up to 200 threads per run, so on a bigger day some sends are not
+ * read yet; counting them as delivered would understate the bounce rate.
+ */
+export function checkedBounceSample(rows: Array<{ status: string; bounce_checked_at?: string | null }>): { checked: number; bounced: number } {
+  const checked = rows.filter((row) => row.status === 'bounced' || Boolean(row.bounce_checked_at))
+  return { checked: checked.length, bounced: checked.filter((row) => row.status === 'bounced').length }
+}
+
 export type AuditSendLog = { leadId: string; step: number; status: string; sentAt: string }
 
 export type AuditSenderStatus = {
