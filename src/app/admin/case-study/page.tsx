@@ -155,7 +155,7 @@ export default function AdminCaseStudyPage() {
         .
       </p>
 
-      <section className="mb-6 rounded-xl border border-brand-border bg-white p-5">
+      <section className="mb-6 rounded-xl border border-brand-border bg-brand-paper p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-brand-text">About page preview</h2>
@@ -196,7 +196,7 @@ export default function AdminCaseStudyPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="space-y-6">
-          <section className="rounded-xl border border-brand-border bg-white p-5">
+          <section className="rounded-xl border border-brand-border bg-brand-paper p-5">
             <h2 className="text-sm font-bold text-brand-text mb-1">Add a company</h2>
             <p className="text-xs text-brand-muted mb-4">
               Type the name people should see, then a short note about the work. You can add a logo after you save.
@@ -228,7 +228,7 @@ export default function AdminCaseStudyPage() {
             />
           </section>
 
-          <div className="bg-white border border-brand-border rounded-xl overflow-hidden">
+          <div className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-neutral-50 text-xs uppercase text-brand-dim">
@@ -276,7 +276,7 @@ export default function AdminCaseStudyPage() {
           </div>
         </div>
 
-        <section className="rounded-xl border border-brand-border bg-white p-5 h-fit">
+        <section className="rounded-xl border border-brand-border bg-brand-paper p-5 h-fit">
           {selected ? (
             <form
               className="flex flex-col gap-4"

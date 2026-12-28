@@ -226,7 +226,7 @@ function AdminTodosBoard() {
       {showForm && (
         <form
           onSubmit={handleCreate}
-          className="mb-6 rounded-2xl border border-brand-border bg-white p-5 space-y-4"
+          className="mb-6 rounded-2xl border border-brand-border bg-brand-paper p-5 space-y-4"
         >
           <div>
             <label className="block text-xs font-semibold text-brand-dim uppercase tracking-wide mb-1">
@@ -343,7 +343,7 @@ function AdminTodosBoard() {
 
       <div className="space-y-3">
         {!loading && todos.length === 0 && (
-          <div className="rounded-2xl border border-brand-border bg-white p-8 text-center text-sm text-brand-muted">
+          <div className="rounded-2xl border border-brand-border bg-brand-paper p-8 text-center text-sm text-brand-muted">
             No todos match these filters.
           </div>
         )}
@@ -351,7 +351,7 @@ function AdminTodosBoard() {
           <div
             key={todo.id}
             id={`staff-todo-${todo.id}`}
-            className={`rounded-2xl border bg-white p-4 sm:p-5 ${
+            className={`rounded-2xl border bg-brand-paper p-4 sm:p-5 ${
               todo.id === focusTodoId ? 'border-accent ring-2 ring-accent/30' : 'border-brand-border'
             }`}
           >

@@ -212,7 +212,7 @@ export default function LeadDrawer({
         aria-labelledby="lead-drawer-title"
         className="absolute inset-y-0 right-0 flex w-full flex-col bg-brand-bg shadow-[0_0_60px_-20px_rgba(27,26,23,0.5)] sm:max-w-[480px] sm:border-l sm:border-brand-border"
       >
-        <header className="shrink-0 border-b border-brand-border bg-white px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+        <header className="shrink-0 border-b border-brand-border bg-brand-paper px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent-ink">
@@ -251,15 +251,15 @@ export default function LeadDrawer({
                   type="button"
                   onClick={() => setComposing((value) => !value)}
                   aria-expanded={composing}
-                  className={`${pill} border bg-white text-brand-text hover:border-accent ${composing ? 'border-brand-text' : 'border-brand-border'}`}
+                  className={`${pill} border bg-brand-paper text-brand-text hover:border-accent ${composing ? 'border-brand-text' : 'border-brand-border'}`}
                 >
                   {composing ? 'Close email' : 'Email'}
                 </button>
               ) : (
-                <a href={`mailto:${prospect.email}`} className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>Email</a>
+                <a href={`mailto:${prospect.email}`} className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>Email</a>
               ))}
               {prospect.website && (
-                <a href={websiteHref(prospect.website)} target="_blank" rel="noreferrer" className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>Website</a>
+                <a href={websiteHref(prospect.website)} target="_blank" rel="noreferrer" className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>Website</a>
               )}
             </div>
           )}
@@ -289,7 +289,7 @@ export default function LeadDrawer({
                   <label className="text-sm">
                     <span className="mb-1 block font-medium text-brand-text">Stage</span>
                     <select
-                      className="w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-sm"
+                      className="w-full rounded-xl border border-brand-border bg-brand-paper px-3 py-2.5 text-sm"
                       value={prospect.stage}
                       disabled={saving}
                       onChange={(event) => void patch({ stage: event.target.value }, 'Stage saved.')}
@@ -309,7 +309,7 @@ export default function LeadDrawer({
                           type="button"
                           disabled={saving}
                           onClick={() => void patch({ followUpAt: followUpAfter(days, new Date()) }, `Follow-up set for ${formatWhen(followUpAfter(days, new Date()))}.`)}
-                          className="min-h-9 rounded-full border border-brand-border bg-white px-3 text-xs font-semibold text-brand-text hover:border-accent"
+                          className="min-h-9 rounded-full border border-brand-border bg-brand-paper px-3 text-xs font-semibold text-brand-text hover:border-accent"
                         >
                           {label}
                         </button>
@@ -376,7 +376,7 @@ export default function LeadDrawer({
                   )}
                 </dl>
                 {noteSections ? (
-                  <div className="space-y-3 rounded-2xl border border-brand-border bg-white p-4">
+                  <div className="space-y-3 rounded-2xl border border-brand-border bg-brand-paper p-4">
                     {noteSections.map((section, index) => (
                       <div key={`${section.label}-${index}`}>
                         <p className="text-xs font-semibold text-brand-dim">{section.label}</p>
@@ -385,20 +385,20 @@ export default function LeadDrawer({
                     ))}
                   </div>
                 ) : prospect.notes ? (
-                  <p className="whitespace-pre-wrap rounded-2xl border border-brand-border bg-white p-4 text-sm leading-6 text-brand-text">{prospect.notes}</p>
+                  <p className="whitespace-pre-wrap rounded-2xl border border-brand-border bg-brand-paper p-4 text-sm leading-6 text-brand-text">{prospect.notes}</p>
                 ) : null}
               </section>
             </>
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-brand-border bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-brand-border bg-brand-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           {roleMayOpenProspectFile(role) ? (
-            <Link href={`/admin/pipeline/${id}`} className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>
+            <Link href={`/admin/pipeline/${id}`} className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>
               Open full file
             </Link>
           ) : prospect?.clientId ? (
-            <Link href={`/admin/clients?client=${prospect.clientId}`} className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>
+            <Link href={`/admin/clients?client=${prospect.clientId}`} className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>
               Open client record
             </Link>
           ) : <span />}

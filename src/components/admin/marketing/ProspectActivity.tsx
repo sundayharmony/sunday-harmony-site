@@ -18,7 +18,7 @@ export type ActivityResult = {
   warning?: string
 }
 
-const fieldClass = 'w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-sm text-brand-text'
+const fieldClass = 'w-full rounded-xl border border-brand-border bg-brand-paper px-3 py-2.5 text-sm text-brand-text'
 
 export function formatWhen(iso: string | null | undefined, withYear = false): string {
   if (!iso) return ''
@@ -162,7 +162,7 @@ export default function ProspectActivity({
   return (
     <div className="space-y-5">
       {canEdit && (
-        <div className="rounded-2xl border border-brand-border bg-white p-4">
+        <div className="rounded-2xl border border-brand-border bg-brand-paper p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div role="tablist" aria-label="Log" className="inline-flex rounded-full border border-brand-border p-1">
               {(['call', 'note'] as const).map((key) => (

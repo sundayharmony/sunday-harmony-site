@@ -54,7 +54,7 @@ export default function AdminSettingsPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="block rounded-lg border border-brand-border bg-white px-3 py-3 hover:border-accent"
+                  className="block rounded-lg border border-brand-border bg-brand-paper px-3 py-3 hover:border-accent"
                 >
                   <div className="text-sm font-medium text-brand-text">{item.label}</div>
                   <div className="text-xs text-brand-muted">{item.detail}</div>

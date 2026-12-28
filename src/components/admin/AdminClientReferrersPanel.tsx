@@ -66,9 +66,9 @@ export default function AdminClientReferrersPanel() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search name, email, or code"
-        className="w-full max-w-md mb-4 py-2.5 px-3 bg-white border border-brand-border rounded-lg text-sm"
+        className="w-full max-w-md mb-4 py-2.5 px-3 bg-brand-paper border border-brand-border rounded-lg text-sm"
       />
-      <div className="bg-white border border-brand-border rounded-xl overflow-hidden">
+      <div className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-neutral-50 text-xs uppercase text-brand-dim">
             <tr>

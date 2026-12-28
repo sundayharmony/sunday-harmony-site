@@ -50,12 +50,12 @@ function LanePanel({
 }) {
   return (
     <section
-      className="flex flex-col min-h-[12rem] max-h-[min(72vh,36rem)] bg-white border border-brand-border rounded-xl shadow-sm overflow-hidden"
+      className="flex flex-col min-h-[12rem] max-h-[min(72vh,36rem)] bg-brand-paper border border-brand-border rounded-xl shadow-sm overflow-hidden"
       aria-label={LANE_LABEL[lane]}
     >
       <header className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-brand-border bg-neutral-50/90">
         <h2 className="text-sm font-bold text-brand-text">{LANE_LABEL[lane]}</h2>
-        <span className="text-xs font-semibold tabular-nums text-brand-dim bg-white border border-brand-border rounded-full px-2 py-0.5">
+        <span className="text-xs font-semibold tabular-nums text-brand-dim bg-brand-paper border border-brand-border rounded-full px-2 py-0.5">
           {people.length}
         </span>
       </header>
@@ -82,7 +82,7 @@ function PersonRow({
   return (
     <Link
       href={`/admin/people/${person.id}`}
-      className={`block bg-white border border-brand-border rounded-lg hover:border-accent transition-colors ${
+      className={`block bg-brand-paper border border-brand-border rounded-lg hover:border-accent transition-colors ${
         compact ? 'p-3' : 'rounded-xl p-4'
       }`}
     >
@@ -227,7 +227,7 @@ export default function PeopleList() {
                 className={`text-left rounded-xl border px-3 py-3 transition-colors ${
                   active
                     ? 'bg-accent-soft border-accent'
-                    : 'bg-white border-brand-border hover:border-accent'
+                    : 'bg-brand-paper border-brand-border hover:border-accent'
                 }`}
               >
                 <div className="text-[10px] font-bold uppercase tracking-wide text-brand-dim">{card.label}</div>
@@ -244,9 +244,9 @@ export default function PeopleList() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search name, email, or business"
-          className="flex-1 py-2.5 px-3 bg-white border border-brand-border rounded-lg text-sm text-brand-text outline-none focus:border-accent"
+          className="flex-1 py-2.5 px-3 bg-brand-paper border border-brand-border rounded-lg text-sm text-brand-text outline-none focus:border-accent"
         />
-        <label className="flex items-center gap-2 text-xs font-semibold text-brand-muted bg-white border border-brand-border rounded-lg px-3 py-2.5">
+        <label className="flex items-center gap-2 text-xs font-semibold text-brand-muted bg-brand-paper border border-brand-border rounded-lg px-3 py-2.5">
           Sort
           <select
             value={sort}
@@ -264,7 +264,7 @@ export default function PeopleList() {
       {error && <p className="text-sm text-brand-red">{error}</p>}
 
       {!loading && !error && searched.length === 0 && (
-        <div className="bg-white border border-brand-border rounded-xl p-6 text-sm text-brand-muted">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-6 text-sm text-brand-muted">
           {people.length === 0
             ? 'No people yet. A consultation, credit intake, marketing client, or other client account will show up here.'
             : 'No one matches that view.'}

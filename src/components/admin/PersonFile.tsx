@@ -50,7 +50,7 @@ function formatCents(cents: number): string {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+    <section className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
       <h2 className="text-sm font-bold text-brand-text mb-3">{title}</h2>
       {children}
     </section>
@@ -250,7 +250,7 @@ export default function PersonFileView({ id }: { id: string }) {
         ← People
       </Link>
 
-      <header className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+      <header className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
         <h1 className="font-serif text-3xl font-extrabold text-brand-text">{person.name}</h1>
         <p className="text-sm text-brand-muted mt-1">
           {[person.business, person.email, person.phone].filter(Boolean).join(' · ') || 'No contact details yet'}

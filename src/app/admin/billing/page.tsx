@@ -77,7 +77,7 @@ export default function AdminBillingPage() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white border border-brand-border rounded-xl p-4">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">
           <div className="text-[10px] font-bold uppercase text-brand-dim mb-1">Contracted MRR</div>
           <div className="font-serif text-2xl font-extrabold text-brand-text">
             ${metrics.contractedMrr.toLocaleString()}
@@ -89,11 +89,11 @@ export default function AdminBillingPage() {
             ${metrics.stripeMrr.toLocaleString()}
           </div>
         </div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">
           <div className="text-[10px] font-bold uppercase text-brand-dim mb-1">Paying (Stripe)</div>
           <div className="font-serif text-2xl font-extrabold text-brand-text">{metrics.activePayingCount}</div>
         </div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">
           <div className="text-[10px] font-bold uppercase text-brand-dim mb-1">At risk</div>
           <div className="font-serif text-2xl font-extrabold text-red-700">{metrics.atRiskCount}</div>
         </div>
@@ -108,7 +108,7 @@ export default function AdminBillingPage() {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
               filter === f
                 ? 'bg-accent-soft text-accent border-accent'
-                : 'bg-white text-brand-dim border-brand-border'
+                : 'bg-brand-paper text-brand-dim border-brand-border'
             }`}
           >
             {f.replace('_', ' ')}
@@ -116,7 +116,7 @@ export default function AdminBillingPage() {
         ))}
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl overflow-x-auto shadow-sm">
+      <div className="bg-brand-paper border border-brand-border rounded-xl overflow-x-auto shadow-sm">
         {loading ? (
           <div className="p-8 text-center text-brand-dim text-sm">Loading…</div>
         ) : filtered.length === 0 ? (

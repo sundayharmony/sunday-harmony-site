@@ -112,7 +112,7 @@ export default function ClientRelationsBoard() {
         {clients.map((client) => {
           const open = openId === client.id
           return (
-            <article key={client.id} className="bg-white border border-brand-border rounded-xl p-4">
+            <article key={client.id} className="bg-brand-paper border border-brand-border rounded-xl p-4">
               <button type="button" className="w-full text-left" onClick={() => setOpenId(open ? null : client.id)}>
                 <div className="text-sm font-semibold text-brand-text">{client.business}</div>
                 <div className="text-xs text-brand-muted">{client.contactName || client.email} · Payment {client.paymentStatus || 'not recorded'}</div>

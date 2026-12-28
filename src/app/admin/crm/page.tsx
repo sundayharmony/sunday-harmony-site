@@ -95,7 +95,7 @@ export default function CrmOverviewPage() {
         </div>
       )}
 
-      <div className="bg-white border border-brand-border rounded-xl p-4 mb-4 shadow-sm">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-4 mb-4 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-2 mb-3">
           <input
             type="text"
@@ -143,7 +143,7 @@ export default function CrmOverviewPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl overflow-x-auto shadow-sm">
+      <div className="bg-brand-paper border border-brand-border rounded-xl overflow-x-auto shadow-sm">
         {loading ? (
           <div className="p-8 text-center text-brand-dim text-sm">Loading contacts...</div>
         ) : filtered.length === 0 ? (

@@ -408,7 +408,7 @@ export default function ClientsPage() {
 
       <div className={`grid ${selected ? 'grid-cols-1 lg:grid-cols-[1fr_380px]' : 'grid-cols-1'} gap-6`}>
         {/* Client Table */}
-        <div className="bg-white border border-brand-border rounded-xl overflow-x-auto shadow-sm">
+        <div className="bg-brand-paper border border-brand-border rounded-xl overflow-x-auto shadow-sm">
           {loading ? (
             <div className="p-8 space-y-3">
               {[...Array(5)].map((_, i) => (
@@ -493,7 +493,7 @@ export default function ClientsPage() {
 
         {/* Client Detail Panel */}
         {selected && (
-          <div className="bg-white border border-brand-border rounded-xl p-5 overflow-y-auto max-h-[calc(100vh-12rem)] shadow-sm">
+          <div className="bg-brand-paper border border-brand-border rounded-xl p-5 overflow-y-auto max-h-[calc(100vh-12rem)] shadow-sm">
             <div className="flex justify-between items-start mb-4">
               <div>
                 <h3 className="text-lg font-bold text-brand-text">{selected.name}</h3>

@@ -96,7 +96,7 @@ export default function TrainingPage() {
               {services.map((service) => (
                 <div
                   key={service.name}
-                  className="bg-white border border-brand-border rounded-xl p-5 shadow-sm"
+                  className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm"
                 >
                   <h3 className="font-serif text-lg text-brand-text mb-2">{service.name}</h3>
                   <p className="text-xs text-brand-muted mb-3 leading-relaxed">{service.description}</p>
@@ -117,7 +117,7 @@ export default function TrainingPage() {
             <h2 className="text-lg font-bold text-brand-text mb-4">Our Process</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {companyProcess.map((step) => (
-                <div key={step.step} className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+                <div key={step.step} className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
                   <div className="flex items-center gap-3 mb-3">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center bg-accent text-brand-text text-sm font-bold">
                       {step.step}
@@ -149,7 +149,7 @@ export default function TrainingPage() {
                 <div
                   key={quality.title}
                   className={`rounded-xl border transition-all ${
-                    isExpanded ? 'bg-gray-50 border-accent' : 'bg-white border-brand-border'
+                    isExpanded ? 'bg-gray-50 border-accent' : 'bg-brand-paper border-brand-border'
                   }`}
                 >
                   <button
@@ -183,7 +183,7 @@ export default function TrainingPage() {
             })}
           </div>
 
-          <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+          <div className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
             <h3 className="text-base font-bold text-brand-text mb-4">Success Traits Checklist</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {successTraits.map((trait, i) => (
@@ -207,7 +207,7 @@ export default function TrainingPage() {
             <p className="text-xs text-brand-dim mt-2">{workSchedule.note}</p>
           </div>
 
-          <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+          <div className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
             <h3 className="text-base font-bold text-brand-text mb-3">Where your leads come from</h3>
             <p className="text-sm text-brand-muted mb-4">{leadListWorkflow.overview}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -220,7 +220,7 @@ export default function TrainingPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+          <div className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
             <h3 className="text-base font-bold text-brand-text mb-4">What to record</h3>
             <div className="space-y-3">
               {recordKeepingRequirements.map((req) => (
@@ -239,7 +239,7 @@ export default function TrainingPage() {
             <h3 className="text-base font-bold text-brand-text mb-4">Best practices</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {bestPractices.map((practice, i) => (
-                <div key={i} className="bg-white border border-brand-border rounded-xl p-4 shadow-sm">
+                <div key={i} className="bg-brand-paper border border-brand-border rounded-xl p-4 shadow-sm">
                   <div className="text-[10px] font-bold uppercase text-accent mb-2">Tip #{i + 1}</div>
                   <h4 className="text-sm font-bold text-brand-text mb-2">{practice.title}</h4>
                   <p className="text-xs text-brand-muted leading-relaxed">{practice.tip}</p>
@@ -273,7 +273,7 @@ export default function TrainingPage() {
             <h2 className="text-lg font-bold text-brand-text mb-4">How a round works</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {disputeOpsTraining.narrative.map((step) => (
-                <div key={step.round} className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+                <div key={step.round} className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
                   <h3 className="text-sm font-bold text-brand-text mb-2">{step.round}</h3>
                   <p className="text-xs text-brand-muted leading-relaxed">{step.summary}</p>
                 </div>
@@ -285,7 +285,7 @@ export default function TrainingPage() {
             <h2 className="text-lg font-bold text-brand-text mb-4">Ops checklists</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {disputeOpsTraining.taskTemplates.map((template) => (
-                <div key={template.id} className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+                <div key={template.id} className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
                   <h3 className="text-sm font-bold text-brand-text mb-3">{template.title}</h3>
                   <ol className="space-y-2">
                     {template.steps.map((step, i) => (
@@ -300,7 +300,7 @@ export default function TrainingPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+          <div className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
             <h3 className="text-base font-bold text-brand-text mb-3">Staff tips</h3>
             <ul className="space-y-2">
               {disputeOpsTraining.tips.map((tip) => (
@@ -331,7 +331,7 @@ export default function TrainingPage() {
                   <p className="text-xs text-brand-muted leading-relaxed">{resource.description}</p>
                 </>
               )
-              const className = 'bg-white border border-brand-border rounded-xl p-5 shadow-sm hover:border-accent transition-colors block'
+              const className = 'bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm hover:border-accent transition-colors block'
               if (resource.external) {
                 return (
                   <a
@@ -354,7 +354,7 @@ export default function TrainingPage() {
             <button
               type="button"
               onClick={() => setTab('closer-sop')}
-              className="bg-white border border-brand-border rounded-xl p-5 shadow-sm hover:border-accent transition-colors text-left"
+              className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm hover:border-accent transition-colors text-left"
             >
               <h3 className="text-base font-bold text-brand-text mb-2">Interactive Closer SOP</h3>
               <p className="text-xs text-brand-muted leading-relaxed">

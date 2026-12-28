@@ -23,7 +23,7 @@ export function CreditAttentionList({ applications }: { applications: CreditAtte
         <li key={app.applicationId || app.personId}>
           <Link
             href={`/admin/credit-funding?id=${encodeURIComponent(app.applicationId)}`}
-            className="flex overflow-hidden rounded-2xl bg-white text-left shadow-[0_12px_28px_-18px_rgba(10,10,10,0.55)] hover:ring-2 hover:ring-accent"
+            className="flex overflow-hidden rounded-2xl bg-brand-paper text-left shadow-[0_12px_28px_-18px_rgba(10,10,10,0.55)] hover:ring-2 hover:ring-accent"
           >
             <span className="w-[3px] shrink-0 bg-accent" aria-hidden />
             <span className="flex min-w-0 flex-1 items-start justify-between gap-3 px-3.5 py-3">

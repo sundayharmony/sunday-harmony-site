@@ -25,7 +25,7 @@ export default function PackagesPage() {
             className={`p-4 rounded-xl border text-left transition-all ${
               selectedTier === i
                 ? 'bg-gray-50 border-brand-border'
-                : 'bg-white border-brand-border hover:bg-gray-50'
+                : 'bg-brand-paper border-brand-border hover:bg-gray-50'
             } shadow-sm`}
           >
             <div className="flex items-center justify-between mb-1">
@@ -46,7 +46,7 @@ export default function PackagesPage() {
       {/* Selected Package Detail */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 mb-8">
         {/* Services List */}
-        <div className="bg-white border border-brand-border rounded-2xl p-6 shadow-sm">
+        <div className="bg-brand-paper border border-brand-border rounded-2xl p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-1">
             <span className="text-2xl" style={{ color: pkg.color }}>{pkg.icon}</span>
             <div>
@@ -99,7 +99,7 @@ export default function PackagesPage() {
             <p className="text-sm text-brand-muted leading-relaxed">{pkg.margin}</p>
           </div>
 
-          <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+          <div className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
             <div className="text-[10px] font-bold uppercase text-brand-dim mb-2">Pricing</div>
             {pkg.priceLabel ? (
               <>

@@ -145,7 +145,7 @@ export default function AdminPartnerAccountsPanel() {
         .
       </p>
       <form
-        className="mb-6 bg-white border border-brand-border rounded-xl p-5"
+        className="mb-6 bg-brand-paper border border-brand-border rounded-xl p-5"
         onSubmit={(event) => {
           event.preventDefault()
           void sendInvite()
@@ -184,14 +184,14 @@ export default function AdminPartnerAccountsPanel() {
       {error ? <p className="mb-4 text-sm text-red-700" role="alert">{error}</p> : null}
       {loading ? <p className="text-sm text-brand-muted">Loading…</p> : null}
       {partners.length === 0 && !loading ? (
-        <p className="bg-white border border-brand-border rounded-xl p-6 text-center text-brand-dim">No partner accounts yet.</p>
+        <p className="bg-brand-paper border border-brand-border rounded-xl p-6 text-center text-brand-dim">No partner accounts yet.</p>
       ) : (
         <>
           <ul className="sm:hidden space-y-3">
             {partners.map((partner) => (
               <li
                 key={partner.id}
-                className={`rounded-xl border border-brand-border bg-white p-4 ${
+                className={`rounded-xl border border-brand-border bg-brand-paper p-4 ${
                   selectedId === partner.id ? 'ring-2 ring-accent' : ''
                 }`}
               >
@@ -236,7 +236,7 @@ export default function AdminPartnerAccountsPanel() {
               </li>
             ))}
           </ul>
-          <div className="hidden sm:block bg-white border border-brand-border rounded-xl overflow-hidden min-w-0">
+          <div className="hidden sm:block bg-brand-paper border border-brand-border rounded-xl overflow-hidden min-w-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-neutral-50 text-xs uppercase text-brand-dim">
@@ -307,7 +307,7 @@ export default function AdminPartnerAccountsPanel() {
       )}
 
       {selectedId ? (
-        <section className="mt-6 bg-white border border-brand-border rounded-xl overflow-hidden">
+        <section className="mt-6 bg-brand-paper border border-brand-border rounded-xl overflow-hidden">
           <div className="p-5 border-b border-brand-border">
             <h2 className="text-lg font-bold text-brand-text">
               {detail?.partner.companyName || 'Referrals'}

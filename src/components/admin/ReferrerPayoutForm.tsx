@@ -106,7 +106,7 @@ export default function ReferrerPayoutForm({
                 setIdempotencyKey(newIdempotencyKey())
               }
             }}
-            className="w-full rounded-lg border border-brand-border bg-white px-3 py-2.5 text-sm text-brand-text"
+            className="w-full rounded-lg border border-brand-border bg-brand-paper px-3 py-2.5 text-sm text-brand-text"
           />
         </label>
         <button

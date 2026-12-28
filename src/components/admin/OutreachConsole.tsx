@@ -343,7 +343,7 @@ export default function OutreachConsole() {
           <button
             type="button"
             onClick={() => void load()}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-brand-border bg-white text-sm font-semibold text-brand-text"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-brand-border bg-brand-paper text-sm font-semibold text-brand-text"
           >
             Try again
           </button>
@@ -379,7 +379,7 @@ export default function OutreachConsole() {
         </p>
       </div>
 
-      <div className="rounded-xl border border-brand-border bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-brand-border bg-brand-paper p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <StatusBadge status={data.liveSend ? 'active' : 'paused'} />
           <span className="text-sm text-brand-text">
@@ -401,7 +401,7 @@ export default function OutreachConsole() {
         {lastSend ? <p className="text-sm text-brand-text mt-2">{lastSend}</p> : null}
       </div>
 
-      <section className="rounded-xl border border-brand-border bg-white p-4 sm:p-5 space-y-4">
+      <section className="rounded-xl border border-brand-border bg-brand-paper p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-brand-dim">Next in line</p>
@@ -472,7 +472,7 @@ export default function OutreachConsole() {
                 title="Formatted email preview"
                 srcDoc={next.previewHtml}
                 sandbox=""
-                className="w-full h-[28rem] sm:h-[36rem] rounded-lg border border-brand-border bg-white"
+                className="w-full h-[28rem] sm:h-[36rem] rounded-lg border border-brand-border bg-brand-paper"
               />
             ) : next.previewText ? (
               <pre className="whitespace-pre-wrap text-sm text-brand-muted bg-neutral-50 border border-brand-border rounded-lg p-3">
@@ -486,7 +486,7 @@ export default function OutreachConsole() {
         ) : null}
       </section>
 
-      <section className="rounded-xl border border-brand-border bg-white overflow-hidden">
+      <section className="rounded-xl border border-brand-border bg-brand-paper overflow-hidden">
         <div className="px-4 sm:px-5 py-3 border-b border-brand-border">
           <h2 className="text-sm font-bold text-brand-text">Previously sent</h2>
         </div>
@@ -520,7 +520,7 @@ export default function OutreachConsole() {
                 title="Sent email preview"
                 srcDoc={sentPreview.previewHtml}
                 sandbox=""
-                className="w-full h-[22rem] sm:h-[28rem] rounded-lg border border-brand-border bg-white"
+                className="w-full h-[22rem] sm:h-[28rem] rounded-lg border border-brand-border bg-brand-paper"
               />
             ) : sentPreview?.previewText ? (
               <pre className="whitespace-pre-wrap text-sm text-brand-muted bg-neutral-50 border border-brand-border rounded-lg p-3">
@@ -534,7 +534,7 @@ export default function OutreachConsole() {
       </section>
 
       {canOperate ? (
-        <details className="rounded-xl border border-brand-border bg-white p-4 sm:p-5">
+        <details className="rounded-xl border border-brand-border bg-brand-paper p-4 sm:p-5">
           <summary className="text-sm font-bold text-brand-text cursor-pointer">Admin settings</summary>
           <div className="mt-4 space-y-4">
             <p className="text-xs text-brand-muted">
@@ -570,7 +570,7 @@ export default function OutreachConsole() {
                   historyReconciled: true,
                 })}
                 disabled={Boolean(busy)}
-                className="px-4 py-2 rounded-lg border border-brand-border bg-white text-sm font-semibold"
+                className="px-4 py-2 rounded-lg border border-brand-border bg-brand-paper text-sm font-semibold"
               >
                 Save settings
               </button>
@@ -578,7 +578,7 @@ export default function OutreachConsole() {
                 type="button"
                 onClick={() => void post('approve-template')}
                 disabled={Boolean(busy)}
-                className="px-4 py-2 rounded-lg border border-brand-border bg-white text-sm font-semibold"
+                className="px-4 py-2 rounded-lg border border-brand-border bg-brand-paper text-sm font-semibold"
               >
                 Record template review
               </button>
@@ -586,7 +586,7 @@ export default function OutreachConsole() {
                 type="button"
                 onClick={() => void post('verify-opt-out')}
                 disabled={Boolean(busy)}
-                className="px-4 py-2 rounded-lg border border-brand-border bg-white text-sm font-semibold"
+                className="px-4 py-2 rounded-lg border border-brand-border bg-brand-paper text-sm font-semibold"
               >
                 Verify opt-out
               </button>
@@ -594,7 +594,7 @@ export default function OutreachConsole() {
                 type="button"
                 onClick={() => void post('set-kill-switch', { killSwitch: !data.settings.killSwitch })}
                 disabled={Boolean(busy)}
-                className="px-4 py-2 rounded-lg border border-brand-border bg-white text-sm font-semibold"
+                className="px-4 py-2 rounded-lg border border-brand-border bg-brand-paper text-sm font-semibold"
               >
                 {data.settings.killSwitch ? 'Turn database kill switch off' : 'Turn database kill switch on'}
               </button>

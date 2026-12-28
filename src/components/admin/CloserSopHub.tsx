@@ -95,7 +95,7 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
         <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
           <div className="text-sm font-bold text-accent">Closer SOP</div>
           {complete ? (
-            <span className="px-2.5 py-1 rounded-full bg-white border border-accent text-[10px] font-bold uppercase tracking-wide text-accent">
+            <span className="px-2.5 py-1 rounded-full bg-brand-paper border border-accent text-[10px] font-bold uppercase tracking-wide text-accent">
               Complete
             </span>
           ) : null}
@@ -125,7 +125,7 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
             <div
               key={module.id}
               className={`rounded-xl border transition-all ${
-                isExpanded ? 'bg-gray-50 border-accent' : 'bg-white border-brand-border'
+                isExpanded ? 'bg-gray-50 border-accent' : 'bg-brand-paper border-brand-border'
               }`}
             >
               <div className="flex items-start gap-2 p-4">
@@ -135,7 +135,7 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
                   className={`mt-0.5 w-7 h-7 shrink-0 rounded-full border text-xs font-bold transition-colors ${
                     isDone
                       ? 'bg-accent text-white border-accent'
-                      : 'bg-white text-brand-dim border-brand-border hover:border-accent'
+                      : 'bg-brand-paper text-brand-dim border-brand-border hover:border-accent'
                   }`}
                   aria-pressed={isDone}
                   aria-label={isDone ? `Mark ${module.title} incomplete` : `Mark ${module.title} complete`}
@@ -188,7 +188,7 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
         })}
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl p-5 shadow-sm">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-5 shadow-sm">
         <h3 className="text-base font-bold text-brand-text mb-1">Self-check</h3>
         <p className="text-xs text-brand-muted mb-4">
           Eight questions from the SOP appendix. You need {CLOSER_QUIZ_PASS_SCORE} correct to pass.
@@ -212,10 +212,10 @@ export default function CloserSopHub({ progress, onProgressChange }: CloserSopHu
                         ? 'border-accent bg-accent-soft'
                         : selected
                           ? 'border-red-300 bg-red-50'
-                          : 'border-gray-200 bg-white'
+                          : 'border-gray-200 bg-brand-paper'
                       : selected
                         ? 'border-accent bg-accent-soft'
-                        : 'border-gray-200 bg-white hover:border-accent'
+                        : 'border-gray-200 bg-brand-paper hover:border-accent'
                     return (
                       <label
                         key={option.id}

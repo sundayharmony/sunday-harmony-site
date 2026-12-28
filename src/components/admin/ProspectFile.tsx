@@ -81,7 +81,7 @@ type Prospect = {
 
 const inputClass = 'w-full py-2 px-3 bg-neutral-50 border border-brand-border rounded-lg text-sm'
 const headerButtonClass =
-  'inline-flex w-full sm:w-auto items-center justify-center px-4 py-2.5 rounded-xl border border-brand-border bg-white text-sm font-semibold text-brand-text hover:border-accent hover:text-accent transition-colors'
+  'inline-flex w-full sm:w-auto items-center justify-center px-4 py-2.5 rounded-xl border border-brand-border bg-brand-paper text-sm font-semibold text-brand-text hover:border-accent hover:text-accent transition-colors'
 
 function formatWhen(iso: string | null): string {
   if (!iso) return ''
@@ -477,12 +477,12 @@ export default function ProspectFile({ id }: { id: string }) {
       {error && <p className="text-sm text-brand-red">{error}</p>}
       {notice && <p className="text-sm text-brand-muted">{notice}</p>}
       {!workspaceConnected && (
-        <p className="text-sm text-brand-muted bg-white border border-brand-border rounded-lg px-3 py-2">
+        <p className="text-sm text-brand-muted bg-brand-paper border border-brand-border rounded-lg px-3 py-2">
           Google Workspace is not connected. Saving still works. Paste a proposal link to finish a handoff. Mail, Calendar, Drive, and Contacts turn on after the sales mailbox token is set.
         </p>
       )}
 
-      <section className="bg-white border border-brand-border rounded-xl p-4 sm:p-5 space-y-5">
+      <section className="bg-brand-paper border border-brand-border rounded-xl p-4 sm:p-5 space-y-5">
         <label className="text-sm block pb-4 border-b border-brand-border">
           <span className="font-medium">Pipeline stage</span>
           <span className="block text-xs text-brand-muted mb-1">{FIELD_PURPOSES.stage}</span>
@@ -680,7 +680,7 @@ export default function ProspectFile({ id }: { id: string }) {
         )}
       </section>
 
-      <section className="bg-white border border-brand-border rounded-xl p-4 sm:p-5">
+      <section className="bg-brand-paper border border-brand-border rounded-xl p-4 sm:p-5">
         <h2 className="text-sm font-bold text-brand-text mb-3">Calls and notes</h2>
         <div className="mb-4"><TalkingPoints points={talkingPoints} /></div>
         <ProspectActivity
@@ -724,7 +724,7 @@ export default function ProspectFile({ id }: { id: string }) {
           <p className="text-xs text-brand-muted">Leave this empty until a consultation is actually booked. The KPI stays at 0.</p>
 
           {meetingCardState === 'upcoming' ? (
-            <div className="rounded-xl border border-brand-border bg-white p-4 space-y-3 w-full min-w-0">
+            <div className="rounded-xl border border-brand-border bg-brand-paper p-4 space-y-3 w-full min-w-0">
               <h3 className="text-sm font-semibold text-brand-text">Scheduled meeting</h3>
               <MeetingJoinList
                 meetings={meetings}
@@ -764,7 +764,7 @@ export default function ProspectFile({ id }: { id: string }) {
 
           <div className={`flex flex-col gap-4 ${meetingCardState === 'none' && agreementStatus === 'none' ? 'lg:grid lg:grid-cols-2' : ''}`}>
             {meetingCardState === 'none' ? (
-              <div data-testid="schedule-meeting-card" className="rounded-xl border border-brand-border bg-white p-4 space-y-3 w-full min-w-0">
+              <div data-testid="schedule-meeting-card" className="rounded-xl border border-brand-border bg-brand-paper p-4 space-y-3 w-full min-w-0">
                 <h3 className="text-sm font-semibold text-brand-text">Schedule meeting</h3>
                 <p className="text-xs text-brand-muted">Optional when this lead is already contacted, the agreement is signed, and the invoice is sent and paid.</p>
                 <MeetingScheduleFields
@@ -788,7 +788,7 @@ export default function ProspectFile({ id }: { id: string }) {
             ) : null}
 
             {agreementStatus === 'signed' ? (
-              <div className="rounded-xl border border-brand-border bg-white p-4 space-y-3 w-full min-w-0">
+              <div className="rounded-xl border border-brand-border bg-brand-paper p-4 space-y-3 w-full min-w-0">
                 <h3 className="text-sm font-semibold text-brand-text">Agreement signed</h3>
                 <dl className="grid grid-cols-1 gap-3">
                   {agreementCard.documentNumber ? (
@@ -807,7 +807,7 @@ export default function ProspectFile({ id }: { id: string }) {
                 ) : null}
               </div>
             ) : agreementStatus === 'sent' ? (
-              <div className="rounded-xl border border-brand-border bg-white p-4 space-y-3 w-full min-w-0">
+              <div className="rounded-xl border border-brand-border bg-brand-paper p-4 space-y-3 w-full min-w-0">
                 <h3 className="text-sm font-semibold text-brand-text">Send agreement</h3>
                 <p className="text-sm text-brand-text">Agreement sent, awaiting signature</p>
                 {agreementCard.documentNumber ? (
@@ -820,7 +820,7 @@ export default function ProspectFile({ id }: { id: string }) {
                 ) : null}
               </div>
             ) : (
-              <div data-testid="send-agreement-card" className="rounded-xl border border-brand-border bg-white p-4 space-y-3 w-full min-w-0">
+              <div data-testid="send-agreement-card" className="rounded-xl border border-brand-border bg-brand-paper p-4 space-y-3 w-full min-w-0">
                 <h3 className="text-sm font-semibold text-brand-text">Send agreement</h3>
                 <label className="text-sm block">
                   Package
@@ -900,7 +900,7 @@ export default function ProspectFile({ id }: { id: string }) {
       )}
 
       {showClose && (
-        <section className="bg-white border border-brand-border rounded-xl p-4 sm:p-5 space-y-4">
+        <section className="bg-brand-paper border border-brand-border rounded-xl p-4 sm:p-5 space-y-4">
           <div>
             <h2 className="text-sm font-bold text-brand-text">Close</h2>
             <p className="text-xs text-brand-muted mt-1">

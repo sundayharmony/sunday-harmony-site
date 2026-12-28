@@ -25,7 +25,7 @@ type DocRequest = { id: string; label: string; status: string; created_at: strin
 
 const pill = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition'
 const kicker = 'text-[11px] font-bold uppercase tracking-[0.14em] text-accent-ink'
-const field = 'w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-sm text-brand-text'
+const field = 'w-full rounded-xl border border-brand-border bg-brand-paper px-3 py-2.5 text-sm text-brand-text'
 
 function when(iso: string | null | undefined): string {
   if (!iso) return ''
@@ -186,7 +186,7 @@ export default function CreditDrawer({
         aria-labelledby="credit-drawer-title"
         className="absolute inset-y-0 right-0 flex w-full flex-col bg-brand-bg shadow-[0_0_60px_-20px_rgba(27,26,23,0.5)] sm:max-w-[480px] sm:border-l sm:border-brand-border"
       >
-        <header className="shrink-0 border-b border-brand-border bg-white px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+        <header className="shrink-0 border-b border-brand-border bg-brand-paper px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className={kicker}>{PHASE_LABELS[phase]} · {STATUS_LABELS[current]}</p>
@@ -207,9 +207,9 @@ export default function CreditDrawer({
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {client.phone && <a href={`tel:${client.phone}`} className={`${pill} bg-brand-text text-white`}>Call {client.phone}</a>}
-            {client.email && <a href={`mailto:${client.email}`} className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>Email</a>}
+            {client.email && <a href={`mailto:${client.email}`} className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>Email</a>}
             {latestSession && (
-              <Link href={`/admin/dispute-letters/${latestSession}/letters`} className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>Letters</Link>
+              <Link href={`/admin/dispute-letters/${latestSession}/letters`} className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>Letters</Link>
             )}
           </div>
         </header>
@@ -273,7 +273,7 @@ export default function CreditDrawer({
                   const days = deadlineDays(round, new Date())
                   const late = round.status !== 'closed' && days != null && days < 0
                   return (
-                    <li key={round.id} className="flex items-center justify-between gap-3 rounded-2xl border border-brand-border bg-white px-4 py-3">
+                    <li key={round.id} className="flex items-center justify-between gap-3 rounded-2xl border border-brand-border bg-brand-paper px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-brand-text">Round {round.roundNumber} · {roundStatusLabel(round.status)}</p>
                         <p className={`text-xs ${late ? 'font-semibold text-brand-red' : 'text-brand-muted'}`}>
@@ -290,7 +290,7 @@ export default function CreditDrawer({
             )}
             <dl className="grid grid-cols-3 gap-2 text-center">
               {([['In dispute', client.items.disputed + client.items.selected], ['Removed', client.items.deleted + client.items.updated], ['Not started', client.items.pending]] as const).map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-white px-2 py-2 ring-1 ring-brand-border">
+                <div key={label} className="rounded-xl bg-brand-paper px-2 py-2 ring-1 ring-brand-border">
                   <dd className="text-lg font-semibold tabular-nums text-brand-text">{value}</dd>
                   <dt className="text-[10px] font-semibold uppercase tracking-wide text-brand-dim">{label}</dt>
                 </div>
@@ -323,7 +323,7 @@ export default function CreditDrawer({
                 {messages.slice(-6).map((message) => (
                   <li
                     key={message.id}
-                    className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm ${message.from_role === 'admin' ? 'ml-auto bg-brand-text text-white' : 'bg-white text-brand-text ring-1 ring-brand-border'}`}
+                    className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm ${message.from_role === 'admin' ? 'ml-auto bg-brand-text text-white' : 'bg-brand-paper text-brand-text ring-1 ring-brand-border'}`}
                   >
                     <p className="whitespace-pre-wrap">{message.text}</p>
                     <p className={`mt-1 text-[11px] ${message.from_role === 'admin' ? 'text-white/70' : 'text-brand-dim'}`}>{message.from_name} · {when(message.created_at)}</p>
@@ -346,8 +346,8 @@ export default function CreditDrawer({
           </section>
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-brand-border bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-          <Link href={`/admin/credit-funding?id=${encodeURIComponent(client.id)}`} className={`${pill} border border-brand-border bg-white text-brand-text hover:border-accent`}>
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-brand-border bg-brand-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <Link href={`/admin/credit-funding?id=${encodeURIComponent(client.id)}`} className={`${pill} border border-brand-border bg-brand-paper text-brand-text hover:border-accent`}>
             Open full file
           </Link>
           {nextClient && (
