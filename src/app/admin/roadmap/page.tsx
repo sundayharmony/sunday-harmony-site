@@ -88,7 +88,7 @@ export default function RoadmapPage() {
         const isOpen = expanded === wi
         const pct = phaseProgress(wi)
         return (
-          <div key={wi} className={`${isOpen ? 'bg-white shadow-sm' : 'bg-gray-50'} border border-brand-border rounded-xl mb-3 overflow-hidden transition-all`}>
+          <div key={wi} className={`${isOpen ? 'bg-brand-paper shadow-sm' : 'bg-gray-50'} border border-brand-border rounded-xl mb-3 overflow-hidden transition-all`}>
             <div onClick={() => setExpanded(isOpen ? -1 : wi)} className="p-5 cursor-pointer flex items-center gap-4">
               <div className="w-2 h-10 rounded-full" style={{ background: week.color }} />
               <div className="flex-1">
@@ -97,7 +97,7 @@ export default function RoadmapPage() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: `conic-gradient(${week.color} ${pct * 3.6}deg, #e5e7eb 0deg)` }}>
-                  <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center" style={{ color: pct === 100 ? week.color : '#999' }}>{pct}%</div>
+                  <div className="w-8 h-8 rounded-full bg-brand-paper flex items-center justify-center" style={{ color: pct === 100 ? week.color : '#999' }}>{pct}%</div>
                 </div>
                 <span className={`text-brand-dim transition-transform ${isOpen ? 'rotate-180' : ''}`}>▾</span>
               </div>

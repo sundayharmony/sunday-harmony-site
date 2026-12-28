@@ -180,7 +180,7 @@ function ClientCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full overflow-hidden rounded-2xl bg-white text-left shadow-[0_12px_28px_-18px_rgba(10,10,10,0.55)] ${
+      className={`w-full overflow-hidden rounded-2xl bg-brand-paper text-left shadow-[0_12px_28px_-18px_rgba(10,10,10,0.55)] ${
         selected ? 'ring-2 ring-accent' : ''
       }`}
     >
@@ -1132,7 +1132,7 @@ function CreditFundingAdminContent() {
           >
             Send Application to Client
           </button>
-          <button onClick={exportCsv} className="w-full rounded-xl border border-brand-border bg-white px-4 py-2 text-sm font-semibold hover:bg-neutral-50 sm:w-auto">
+          <button onClick={exportCsv} className="w-full rounded-xl border border-brand-border bg-brand-paper px-4 py-2 text-sm font-semibold hover:bg-neutral-50 sm:w-auto">
             Export CSV
           </button>
         </div>
@@ -1201,7 +1201,7 @@ function CreditFundingAdminContent() {
 
       {showInviteModal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40">
-          <div className="w-full max-w-lg bg-white border border-brand-border rounded-xl shadow-xl p-6">
+          <div className="w-full max-w-lg bg-brand-paper border border-brand-border rounded-xl shadow-xl p-6">
             <h2 className="text-lg font-bold text-brand-text mb-1">Send Application to Client</h2>
             <p className="text-sm text-brand-muted mb-4">
               We&apos;ll email a secure link so the client can complete the Credit &amp; Funding intake form.
@@ -1280,7 +1280,7 @@ function CreditFundingAdminContent() {
             </select>
           </div>
 
-          <div className="overflow-hidden rounded-2xl bg-white shadow-[0_12px_28px_-18px_rgba(10,10,10,0.55)]">
+          <div className="overflow-hidden rounded-2xl bg-brand-paper shadow-[0_12px_28px_-18px_rgba(10,10,10,0.55)]">
             <div className="overflow-x-auto">
               <table className="hidden w-full text-xs sm:table">
                 <thead className="border-b border-brand-border bg-neutral-50">
@@ -1344,7 +1344,7 @@ function CreditFundingAdminContent() {
         </div>
         )}
 
-        <div className={`${listPanelOpen ? 'lg:col-span-3' : 'lg:col-span-1'} rounded-2xl bg-white p-4 shadow-[0_18px_40px_-28px_rgba(10,10,10,0.65)] sm:p-6`}>
+        <div className={`${listPanelOpen ? 'lg:col-span-3' : 'lg:col-span-1'} rounded-2xl bg-brand-paper p-4 shadow-[0_18px_40px_-28px_rgba(10,10,10,0.65)] sm:p-6`}>
           {!listPanelOpen && (
             <button
               type="button"
@@ -1476,7 +1476,7 @@ function CreditFundingAdminContent() {
                     type="button"
                     disabled={saving}
                     onClick={resendApplicationInvite}
-                    className="px-4 py-2 text-sm font-semibold border border-sky-300 rounded-lg bg-white hover:bg-sky-100 disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-semibold border border-sky-300 rounded-lg bg-brand-paper hover:bg-sky-100 disabled:opacity-50"
                   >
                     Resend invitation email
                   </button>
@@ -1519,7 +1519,7 @@ function CreditFundingAdminContent() {
                       <span
                         className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-none ${
                           activeTab === 'overview'
-                            ? 'bg-white text-red-600'
+                            ? 'bg-brand-paper text-red-600'
                             : 'bg-red-500 text-white'
                         }`}
                         aria-label={`${unreadMessageCount} unread message${unreadMessageCount === 1 ? '' : 's'}`}
@@ -1535,7 +1535,7 @@ function CreditFundingAdminContent() {
                 <>
                   {(selected.service_type === 'credit_repair' ||
                     selected.service_type === 'credit_and_funding') && (
-                    <div className="mb-5 p-4 bg-white rounded-xl border border-brand-border">
+                    <div className="mb-5 p-4 bg-brand-paper rounded-xl border border-brand-border">
                       <h3 className="text-sm font-bold text-brand-text mb-3">Repair fee</h3>
                       <CreditRepairBillingPanel
                         client={{ id: selected.client_id || '', email: selected.email }}
@@ -1556,7 +1556,7 @@ function CreditFundingAdminContent() {
                           ['Staff funding readiness', selected.funding_scores.funding_readiness],
                           ['Staff credit readiness', selected.funding_scores.credit_readiness],
                         ].map(([label, val]) => (
-                          <div key={label as string} className="p-2 bg-white rounded-lg border border-brand-border">
+                          <div key={label as string} className="p-2 bg-brand-paper rounded-lg border border-brand-border">
                             <p className="text-lg font-bold text-accent">{val ?? '—'}</p>
                             <p className="text-[10px] text-brand-dim uppercase leading-tight">{label}</p>
                           </div>

@@ -109,12 +109,12 @@ export default function AdminReferralClientPage() {
       {notice && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">{notice}</div>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div className="bg-white border border-brand-border rounded-xl p-5">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-5">
           <h2 className="text-sm font-bold mb-2">Referral link</h2>
           <p className="font-mono text-sm break-all">{data.profile.link}</p>
           <p className="text-xs text-brand-dim mt-2">Code {data.profile.code} · {data.profile.status}</p>
         </div>
-        <div className="bg-white border border-brand-border rounded-xl p-5">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-5">
           <h2 className="text-sm font-bold mb-2">Payout profile</h2>
           <p className="text-sm text-brand-muted mb-3">
             {data.profile.payoutReady
@@ -145,16 +145,16 @@ export default function AdminReferralClientPage() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-sm">
-        <div className="bg-white border border-brand-border rounded-xl p-4">Clicks: {data.summary.clicks}</div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">Submitted: {data.summary.submitted}</div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">Paid applicants: {data.summary.paidApplicants}</div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">Earned: {formatCommissionCents(data.summary.earnedCents)}</div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">Paid: {formatCommissionCents(data.summary.paidCents)}</div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">Pending: {formatCommissionCents(data.summary.pendingCents)}</div>
-        <div className="bg-white border border-brand-border rounded-xl p-4">Available: {formatCommissionCents(data.summary.availableCents)}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Clicks: {data.summary.clicks}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Submitted: {data.summary.submitted}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Paid applicants: {data.summary.paidApplicants}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Earned: {formatCommissionCents(data.summary.earnedCents)}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Paid: {formatCommissionCents(data.summary.paidCents)}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Pending: {formatCommissionCents(data.summary.pendingCents)}</div>
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-4">Available: {formatCommissionCents(data.summary.availableCents)}</div>
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl p-5 mb-6">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-5 mb-6">
         <h2 className="text-sm font-bold mb-1">Send payout</h2>
         <ReferrerPayoutForm
           clientId={clientId}
@@ -170,7 +170,7 @@ export default function AdminReferralClientPage() {
         />
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl p-5 mb-6">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-5 mb-6">
         <h2 className="text-sm font-bold mb-3">Initiate payout</h2>
         <p className="text-sm text-brand-muted mb-3">
           Pays available commissions through Stripe Connect when the client has a payout account. Failed payouts return commissions to available.
@@ -201,7 +201,7 @@ export default function AdminReferralClientPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl overflow-hidden mb-6">
+      <div className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden mb-6">
         <div className="p-5 border-b border-brand-border">
           <h2 className="text-sm font-bold">Referred applicants</h2>
         </div>
@@ -238,7 +238,7 @@ export default function AdminReferralClientPage() {
         </table>
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl p-5 mb-6">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-5 mb-6">
         <h2 className="text-sm font-bold mb-3">Adjust commission</h2>
         <p className="text-xs text-brand-muted mb-3">Manual changes require a reason and are written to the activity log.</p>
         <input
@@ -273,7 +273,7 @@ export default function AdminReferralClientPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl overflow-hidden mb-6">
+      <div className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden mb-6">
         <div className="p-5 border-b border-brand-border">
           <h2 className="text-sm font-bold">Payout history</h2>
         </div>
@@ -298,7 +298,7 @@ export default function AdminReferralClientPage() {
         </table>
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl p-5">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-5">
         <h2 className="text-sm font-bold mb-3">Activity</h2>
         <ul className="space-y-2 text-sm">
           {data.events.map(event => (

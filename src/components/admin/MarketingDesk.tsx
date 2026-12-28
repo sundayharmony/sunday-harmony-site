@@ -70,7 +70,7 @@ const SUBTITLES: Record<string, string> = {
 }
 
 const kicker = 'text-[11px] font-bold uppercase tracking-[0.14em] text-accent-ink'
-const card = 'rounded-[22px] border border-brand-border bg-white'
+const card = 'rounded-[22px] border border-brand-border bg-brand-paper'
 
 function money(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '$0'
@@ -199,7 +199,7 @@ export default function MarketingDesk() {
               type="button"
               onClick={() => void checkReplies()}
               disabled={checking || !data.workspaceConnected}
-              className="order-1 inline-flex min-h-11 items-center justify-center rounded-full border border-brand-border bg-white px-5 text-sm font-semibold text-brand-text hover:border-accent disabled:opacity-50 sm:order-2"
+              className="order-1 inline-flex min-h-11 items-center justify-center rounded-full border border-brand-border bg-brand-paper px-5 text-sm font-semibold text-brand-text hover:border-accent disabled:opacity-50 sm:order-2"
             >
               {checking ? 'Checking Gmail…' : 'Check replies'}
             </button>
@@ -217,7 +217,7 @@ export default function MarketingDesk() {
       />
 
       <nav aria-label="Marketing views" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="inline-flex min-w-max gap-1 rounded-full border border-brand-border bg-white p-1">
+        <div className="inline-flex min-w-max gap-1 rounded-full border border-brand-border bg-brand-paper p-1">
           {views.map((item) => {
             const active = item.id === view
             const badge = item.id === 'today'
@@ -637,7 +637,7 @@ function QueueRow({ entry, onOpen }: { entry: QueueItem; onOpen: (id: string) =>
         <button
           type="button"
           onClick={() => onOpen(entry.id)}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-white px-4 text-sm font-semibold text-brand-text hover:border-accent"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-paper px-4 text-sm font-semibold text-brand-text hover:border-accent"
         >
           Open
         </button>
@@ -676,7 +676,7 @@ function ClientsView({ accounts, role, onOpen }: { accounts: ClientAccount[]; ro
           </p>
         </div>
         {(role === 'admin' || role === 'client_relations') && (
-          <Link href="/admin/clients" className="inline-flex min-h-11 items-center justify-center rounded-full border border-brand-border bg-white px-5 text-sm font-semibold text-brand-text hover:border-accent">
+          <Link href="/admin/clients" className="inline-flex min-h-11 items-center justify-center rounded-full border border-brand-border bg-brand-paper px-5 text-sm font-semibold text-brand-text hover:border-accent">
             Manage client records
           </Link>
         )}

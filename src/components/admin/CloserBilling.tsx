@@ -51,7 +51,7 @@ export default function CloserBilling({
   const detail = [servicesPurchased, paymentStatus].filter(Boolean).join(' · ')
 
   return (
-    <div className="rounded-2xl bg-white shadow-sm border border-brand-border/70 p-4 sm:p-5">
+    <div className="rounded-2xl bg-brand-paper shadow-sm border border-brand-border/70 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="font-serif text-lg font-semibold text-brand-text">{business}</div>

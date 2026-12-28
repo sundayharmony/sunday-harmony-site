@@ -217,7 +217,7 @@ function StaffDirectMessagesContent() {
 
       <div className="md:grid md:h-[calc(100dvh-8rem)] md:min-h-[32rem] md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] md:gap-4">
         <section
-          className={`${mobileThreadOpen ? 'hidden' : 'flex'} md:flex min-h-[50vh] md:min-h-0 flex-col overflow-hidden rounded-xl border border-brand-border bg-white shadow-sm`}
+          className={`${mobileThreadOpen ? 'hidden' : 'flex'} md:flex min-h-[50vh] md:min-h-0 flex-col overflow-hidden rounded-xl border border-brand-border bg-brand-paper shadow-sm`}
           aria-label="Staff"
         >
           {colleagues.length === 0 ? (
@@ -264,7 +264,7 @@ function StaffDirectMessagesContent() {
         </section>
 
         <section
-          className={`${mobileThreadOpen ? 'flex' : 'hidden'} md:flex h-[calc(100dvh-8rem)] min-h-[70vh] w-full min-w-0 flex-col overflow-hidden rounded-xl border border-brand-border bg-white shadow-sm md:h-auto md:min-h-0`}
+          className={`${mobileThreadOpen ? 'flex' : 'hidden'} md:flex h-[calc(100dvh-8rem)] min-h-[70vh] w-full min-w-0 flex-col overflow-hidden rounded-xl border border-brand-border bg-brand-paper shadow-sm md:h-auto md:min-h-0`}
           aria-label="Thread"
         >
           {selected ? (

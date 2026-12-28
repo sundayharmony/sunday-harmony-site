@@ -67,7 +67,7 @@ type PipelineView = 'list' | 'board'
 
 const PIPELINE_VIEW_KEY = 'sh-pipeline-view'
 const inputClass = 'w-full py-2 px-3 bg-neutral-50 border border-brand-border rounded-xl text-sm'
-const LANE_WASH = ['bg-accent-soft', 'bg-white', 'bg-neutral-100'] as const
+const LANE_WASH = ['bg-accent-soft', 'bg-brand-paper', 'bg-neutral-100'] as const
 
 function formatFollowUp(iso: string | null): string {
   if (!iso) return 'No follow-up'
@@ -163,7 +163,7 @@ function ProspectLink({ row, href, onOpen, move }: { row: ProspectCard; href: st
         move!.onDragStart(row.id, row.stage)
       } : undefined}
       onDragEnd={movable ? () => move!.onDragEnd() : undefined}
-      className={`overflow-hidden rounded-xl bg-white border border-brand-border transition ${movable ? 'cursor-grab active:cursor-grabbing' : ''} ${move?.dragging ? 'opacity-40' : ''}`}
+      className={`overflow-hidden rounded-xl bg-brand-paper border border-brand-border transition ${movable ? 'cursor-grab active:cursor-grabbing' : ''} ${move?.dragging ? 'opacity-40' : ''}`}
     >
       <div className="flex">
         <span className="w-[3px] shrink-0 bg-accent" aria-hidden />
@@ -531,7 +531,7 @@ export default function MarketingPipeline({
       {notice && <p className="mb-3 text-sm text-brand-muted">{notice}</p>}
 
       {open && canAdd && (
-        <form onSubmit={createProspect} className="mb-6 grid grid-cols-1 gap-3 rounded-3xl bg-white p-4 shadow-[0_16px_40px_-28px_rgba(10,10,10,0.45)] sm:grid-cols-2 sm:p-5">
+        <form onSubmit={createProspect} className="mb-6 grid grid-cols-1 gap-3 rounded-3xl bg-brand-paper p-4 shadow-[0_16px_40px_-28px_rgba(10,10,10,0.45)] sm:grid-cols-2 sm:p-5">
           <label className="text-sm">
             <span className="font-medium">Business name</span>
             <span className="mb-1 block text-xs text-brand-muted">{FIELD_PURPOSES.business}</span>
@@ -696,7 +696,7 @@ export default function MarketingPipeline({
       </div>
 
       {view === 'list' ? (
-        <section className="overflow-hidden rounded-2xl border border-brand-border bg-white">
+        <section className="overflow-hidden rounded-2xl border border-brand-border bg-brand-paper">
           <div className="hidden border-b border-brand-border bg-neutral-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-brand-dim sm:grid sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto_minmax(0,0.9fr)] sm:gap-3">
             <span>Business</span>
             <span>Contact</span>

@@ -40,7 +40,7 @@ const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 function kindClass(kind: StaffCalendarEvent['kind']): string {
   if (kind === 'todo') return 'bg-accent-soft text-brand-text border-accent/40'
   if (kind === 'meeting') return 'bg-brand-text text-white border-brand-text'
-  return 'bg-white text-brand-text border-brand-border'
+  return 'bg-brand-paper text-brand-text border-brand-border'
 }
 
 function EventLink({
@@ -132,14 +132,14 @@ function WeekGrid({
     <div className="overflow-x-auto" data-testid="calendar-week">
       <div className="min-w-[720px]">
         <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] gap-px bg-brand-border rounded-t-xl overflow-hidden">
-          <div className="bg-white" />
+          <div className="bg-brand-paper" />
           {dateKeys.map((dateKey) => {
             const dayEvents = eventsOnDate(events, dateKey)
             const allDay = dayEvents.filter((event) => event.allDay)
             return (
               <div
                 key={`head-${dateKey}`}
-                className={`bg-white px-2 py-2 ${dateKey === todayKey ? 'bg-accent-soft/50' : ''}`}
+                className={`bg-brand-paper px-2 py-2 ${dateKey === todayKey ? 'bg-accent-soft/50' : ''}`}
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-muted">
                   {formatNyDayHeading(dateKey)}
@@ -166,7 +166,7 @@ function WeekGrid({
           })}
         </div>
         <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] gap-px bg-brand-border rounded-b-xl overflow-hidden">
-          <div className="bg-white">
+          <div className="bg-brand-paper">
             {hours.map((hour) => (
               <div key={hour} className="h-12 border-b border-brand-border/70 px-1 text-[10px] text-brand-muted">
                 {hour === 12 ? '12 pm' : hour > 12 ? `${hour - 12} pm` : `${hour} am`}
@@ -176,7 +176,7 @@ function WeekGrid({
           {dateKeys.map((dateKey) => {
             const timed = eventsOnDate(events, dateKey).filter((event) => !event.allDay)
             return (
-              <div key={`col-${dateKey}`} className="relative bg-white">
+              <div key={`col-${dateKey}`} className="relative bg-brand-paper">
                 {hours.map((hour) => (
                   <div key={hour} className="h-12 border-b border-brand-border/70" />
                 ))}
@@ -224,7 +224,7 @@ function MonthGrid({
     <div data-testid="calendar-month">
       <div className="grid grid-cols-7 gap-px bg-brand-border rounded-xl overflow-hidden">
         {weekdayLabels.map((label) => (
-          <div key={label} className="bg-white px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-brand-muted">
+          <div key={label} className="bg-brand-paper px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-brand-muted">
             {label}
           </div>
         ))}
@@ -239,7 +239,7 @@ function MonthGrid({
               onClick={() => onSelect(dateKey)}
               aria-pressed={selected}
               aria-label={formatNyDayHeading(dateKey)}
-              className={`min-h-[6.5rem] bg-white p-1.5 text-left align-top ${
+              className={`min-h-[6.5rem] bg-brand-paper p-1.5 text-left align-top ${
                 selected ? 'ring-2 ring-inset ring-accent' : ''
               } ${dateKey === todayKey ? 'bg-accent-soft/40' : ''} ${inMonth ? '' : 'opacity-50'}`}
             >
@@ -346,7 +346,7 @@ export default function StaffCalendar() {
           <p className="text-sm text-brand-muted mt-1">{heading} · America/New_York</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="inline-flex rounded-lg border border-brand-border bg-white p-1">
+          <div className="inline-flex rounded-lg border border-brand-border bg-brand-paper p-1">
             <button
               type="button"
               onClick={() => changeView('week')}
@@ -371,7 +371,7 @@ export default function StaffCalendar() {
           <button
             type="button"
             onClick={() => shift(-1)}
-            className="px-3 py-2 text-sm font-semibold rounded-lg border border-brand-border bg-white"
+            className="px-3 py-2 text-sm font-semibold rounded-lg border border-brand-border bg-brand-paper"
             aria-label={view === 'week' ? 'Previous week' : 'Previous month'}
           >
             Previous
@@ -379,14 +379,14 @@ export default function StaffCalendar() {
           <button
             type="button"
             onClick={goToday}
-            className="px-3 py-2 text-sm font-semibold rounded-lg border border-brand-border bg-white"
+            className="px-3 py-2 text-sm font-semibold rounded-lg border border-brand-border bg-brand-paper"
           >
             Today
           </button>
           <button
             type="button"
             onClick={() => shift(1)}
-            className="px-3 py-2 text-sm font-semibold rounded-lg border border-brand-border bg-white"
+            className="px-3 py-2 text-sm font-semibold rounded-lg border border-brand-border bg-brand-paper"
             aria-label={view === 'week' ? 'Next week' : 'Next month'}
           >
             Next
@@ -395,7 +395,7 @@ export default function StaffCalendar() {
       </div>
 
       {sourceNote ? (
-        <p className="text-sm text-brand-muted bg-white border border-brand-border rounded-lg px-3 py-2">{sourceNote}</p>
+        <p className="text-sm text-brand-muted bg-brand-paper border border-brand-border rounded-lg px-3 py-2">{sourceNote}</p>
       ) : null}
       {error ? <p className="text-sm text-brand-red" role="alert">{error}</p> : null}
       {loading ? <p className="text-sm text-brand-muted" role="status">Loading calendar…</p> : null}
@@ -443,7 +443,7 @@ export default function StaffCalendar() {
                         aria-pressed={dateKey === selectedKey}
                         aria-label={formatNyDayHeading(dateKey)}
                         className={`h-10 rounded-lg text-sm ${
-                          dateKey === selectedKey ? 'bg-brand-text text-white' : 'bg-white border border-brand-border'
+                          dateKey === selectedKey ? 'bg-brand-text text-white' : 'bg-brand-paper border border-brand-border'
                         } ${inMonth ? '' : 'opacity-40'}`}
                       >
                         {Number(dateKey.slice(8))}

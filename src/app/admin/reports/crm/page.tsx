@@ -50,7 +50,7 @@ export default function CrmReportsPage() {
         <StatCard label="Pending Applications" value={metrics.pending_applications} />
       </div>
 
-      <div className="bg-white border border-brand-border rounded-xl p-6 shadow-sm">
+      <div className="bg-brand-paper border border-brand-border rounded-xl p-6 shadow-sm">
         <h2 className="text-sm font-bold text-brand-text mb-4">Summary</h2>
         <p className="text-sm text-brand-muted leading-relaxed">
           Your CRM pipeline includes {metrics.total_marketing_leads} marketing leads with a{' '}

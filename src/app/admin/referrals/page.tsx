@@ -129,7 +129,7 @@ function ReferralsTabLink({
       className={`px-4 py-2 text-sm font-semibold rounded-lg border ${
         current
           ? 'bg-brand-text text-white border-brand-text'
-          : 'bg-white text-brand-muted border-brand-border hover:bg-neutral-50'
+          : 'bg-brand-paper text-brand-muted border-brand-border hover:bg-neutral-50'
       }`}
     >
       {children}
@@ -239,7 +239,7 @@ function AdminReferralsWorkspace() {
             {referrers.map((referrer) => {
               const latest = latestPayout(data?.payouts, referrer.clientId)
               return (
-                <li key={referrer.clientId} className="rounded-xl border border-brand-border bg-white p-4 sm:p-5">
+                <li key={referrer.clientId} className="rounded-xl border border-brand-border bg-brand-paper p-4 sm:p-5">
                   <div className="min-w-0">
                     <p className="font-semibold text-brand-text break-words">{referrer.name}</p>
                     <p className="mt-0.5 text-sm text-brand-muted break-words">
@@ -269,7 +269,7 @@ function AdminReferralsWorkspace() {
       ) : null}
 
       {rows.length === 0 ? (
-        <div className="bg-white border border-brand-border rounded-xl p-8 text-center">
+        <div className="bg-brand-paper border border-brand-border rounded-xl p-8 text-center">
           <p className="font-semibold text-brand-text">No one has referred a credit client yet</p>
           <p className="text-sm text-brand-muted mt-2 max-w-md mx-auto">
             When a credit repair client sends someone to credit and funding, that referral shows up here with its payout status.
@@ -280,20 +280,20 @@ function AdminReferralsWorkspace() {
           <label className="block mb-4">
             <span className="sr-only">Search referrals</span>
             <input
-              className="w-full py-2.5 px-3 bg-white border border-brand-border rounded-lg text-sm"
+              className="w-full py-2.5 px-3 bg-brand-paper border border-brand-border rounded-lg text-sm"
               placeholder="Search referrer, code, or referred client"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
           {filtered.length === 0 ? (
-            <p className="text-sm text-brand-dim bg-white border border-brand-border rounded-xl p-6 text-center">
+            <p className="text-sm text-brand-dim bg-brand-paper border border-brand-border rounded-xl p-6 text-center">
               No referrals match this search.
             </p>
           ) : (
             <ul className="space-y-3">
               {filtered.map((row) => (
-                <li key={row.referralId} className="bg-white border border-brand-border rounded-xl p-4 sm:p-5">
+                <li key={row.referralId} className="bg-brand-paper border border-brand-border rounded-xl p-4 sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <dl className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
                       <div className="min-w-0">

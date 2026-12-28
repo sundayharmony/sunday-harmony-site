@@ -49,8 +49,8 @@ const VIEWS = [
 type ViewId = (typeof VIEWS)[number]['id']
 
 const kicker = 'text-[11px] font-bold uppercase tracking-[0.14em] text-accent-ink'
-const card = 'rounded-[22px] border border-brand-border bg-white'
-const pillOutline = 'inline-flex min-h-11 items-center justify-center rounded-full border border-brand-border bg-white px-5 text-sm font-semibold text-brand-text hover:border-accent'
+const card = 'rounded-[22px] border border-brand-border bg-brand-paper'
+const pillOutline = 'inline-flex min-h-11 items-center justify-center rounded-full border border-brand-border bg-brand-paper px-5 text-sm font-semibold text-brand-text hover:border-accent'
 
 function isPhase(value: string | null): value is DeskPhase {
   return DESK_PHASES.includes(value as DeskPhase)
@@ -140,7 +140,7 @@ export default function CreditDesk() {
       <PulseBar pulse={data?.pulse || null} active={view === 'clients' ? phase : ''} onPhase={(next) => setQuery({ view: 'clients', phase: next === phase && view === 'clients' ? null : next })} />
 
       <nav aria-label="Credit views" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="inline-flex min-w-max gap-1 rounded-full border border-brand-border bg-white p-1">
+        <div className="inline-flex min-w-max gap-1 rounded-full border border-brand-border bg-brand-paper p-1">
           {VIEWS.map((item) => {
             const active = item.id === view
             const badge = item.id === 'today'
@@ -346,7 +346,7 @@ function QueueRow({ item, onOpen }: { item: CreditQueueItem; onOpen: (id: string
           <span className="block">{STATUS_LABELS[item.status]}</span>
           <span className="block">{item.unassigned ? 'No expert assigned' : item.applicationId}</span>
         </span>
-        <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-white px-4 text-sm font-semibold text-brand-text">Open</span>
+        <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-paper px-4 text-sm font-semibold text-brand-text">Open</span>
       </button>
     </li>
   )
@@ -365,7 +365,7 @@ function ClientsBoard({ clients, phase, onOpen }: { clients: DeskClient[]; phase
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="block min-w-0 flex-1 sm:max-w-sm">
           <span className="sr-only">Search clients</span>
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, email, or application ID" className="w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-sm" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, email, or application ID" className="w-full rounded-xl border border-brand-border bg-brand-paper px-3 py-2.5 text-sm" />
         </label>
         {!phase && doneCount > 0 && <p className="text-xs text-brand-muted">{doneCount} done clients hidden. Click Done in the bar above to see them.</p>}
       </div>
@@ -402,7 +402,7 @@ function ClientCard({ client, onOpen }: { client: DeskClient; onOpen: (id: strin
   ].filter(Boolean)
   return (
     <li>
-      <button type="button" onClick={() => onOpen(client.id)} className="hover-lift w-full rounded-2xl border border-brand-border bg-white px-3 py-3 text-left">
+      <button type="button" onClick={() => onOpen(client.id)} className="hover-lift w-full rounded-2xl border border-brand-border bg-brand-paper px-3 py-3 text-left">
         <span className="block truncate text-sm font-semibold text-brand-text">{client.name || 'Unnamed client'}</span>
         <span className="mt-0.5 block truncate text-xs text-brand-muted">{STATUS_LABELS[client.status]}</span>
         {round && <span className="mt-1 block text-xs text-brand-dim">Round {round.roundNumber} · {round.status.replace(/_/g, ' ')}</span>}

@@ -128,7 +128,7 @@ export default function MarketingTeamPanel() {
                   setEditForm({ name: member.name, email: member.email, role: member.role })
                   setError('')
                 }}
-                className="min-h-[44px] px-4 text-xs font-semibold border border-brand-border rounded-full hover:bg-white disabled:opacity-50"
+                className="min-h-[44px] px-4 text-xs font-semibold border border-brand-border rounded-full hover:bg-brand-paper disabled:opacity-50"
               >
                 Edit
               </button>
@@ -171,7 +171,7 @@ export default function MarketingTeamPanel() {
 
       {editing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40">
-          <div className="w-full max-w-md bg-white border border-brand-border rounded-xl shadow-xl p-6">
+          <div className="w-full max-w-md bg-brand-paper border border-brand-border rounded-xl shadow-xl p-6">
             <h3 className="text-lg font-bold text-brand-text mb-4">Edit team member</h3>
             <form onSubmit={saveEdit} className="space-y-3">
               <label className="block text-sm">

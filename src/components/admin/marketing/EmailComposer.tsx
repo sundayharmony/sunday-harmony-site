@@ -13,7 +13,7 @@ export type ComposerProspect = {
   gmailThreadId: string | null
 }
 
-const fieldClass = 'w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-sm text-brand-text'
+const fieldClass = 'w-full rounded-xl border border-brand-border bg-brand-paper px-3 py-2.5 text-sm text-brand-text'
 
 /** A thread already exists: follow up in it. Otherwise pitch by category. */
 export function defaultScriptId(prospect: Pick<ComposerProspect, 'category' | 'gmailThreadId'>): OutreachScript['id'] {
@@ -78,7 +78,7 @@ export default function EmailComposer({
 
   if (!workspaceConnected) {
     return (
-      <div className="rounded-2xl border border-brand-border bg-white p-4 text-sm text-brand-muted">
+      <div className="rounded-2xl border border-brand-border bg-brand-paper p-4 text-sm text-brand-muted">
         Gmail is not connected, so the desk cannot send or track email yet.{' '}
         <a href={`mailto:${prospect.email}`} className="font-semibold text-accent-ink hover:underline">Open your mail app instead</a>.
       </div>
@@ -86,7 +86,7 @@ export default function EmailComposer({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-brand-border bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-brand-border bg-brand-paper p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-brand-text">Email {prospect.email}</p>
         {prospect.gmailThreadId && <span className="text-xs text-brand-dim">Replies in the same thread</span>}

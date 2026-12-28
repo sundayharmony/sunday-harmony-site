@@ -132,7 +132,7 @@ export default function NewAgreementPage() {
 
       <form onSubmit={(e) => handleSubmit(e, 'save')} className="space-y-6">
         {/* Client Information */}
-        <section className="rounded-xl border border-brand-border bg-white p-6">
+        <section className="rounded-xl border border-brand-border bg-brand-paper p-6">
           <h2 className="font-bold text-brand-text mb-4">Client Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -190,7 +190,7 @@ export default function NewAgreementPage() {
         </section>
 
         {/* Package Selection */}
-        <section className="rounded-xl border border-brand-border bg-white p-6">
+        <section className="rounded-xl border border-brand-border bg-brand-paper p-6">
           <h2 className="font-bold text-brand-text mb-4">Package Selection</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
             <button
@@ -292,7 +292,7 @@ export default function NewAgreementPage() {
         </section>
 
         {/* Dates */}
-        <section className="rounded-xl border border-brand-border bg-white p-6">
+        <section className="rounded-xl border border-brand-border bg-brand-paper p-6">
           <h2 className="font-bold text-brand-text mb-4">Agreement Details</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

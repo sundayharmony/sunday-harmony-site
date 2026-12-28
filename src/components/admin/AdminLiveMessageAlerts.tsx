@@ -209,7 +209,7 @@ export default function AdminLiveMessageAlerts({ children }: { children: ReactNo
         <div className="pointer-events-none fixed inset-x-0 top-3 z-[80] flex justify-center px-3 md:px-6">
           <button
             type="button"
-            className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-xl border border-brand-border bg-white px-4 py-3 text-left shadow-[0_16px_40px_-20px_rgba(10,10,10,0.55)]"
+            className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-xl border border-brand-border bg-brand-paper px-4 py-3 text-left shadow-[0_16px_40px_-20px_rgba(10,10,10,0.55)]"
             onClick={() => {
               const href = toast.href
               setToast(null)

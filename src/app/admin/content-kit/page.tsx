@@ -26,7 +26,7 @@ export default function ContentKitPage() {
 
       {/* Download PDF section */}
       {socialMaterial && (
-        <div className="rounded-xl border border-brand-border bg-white p-5 mb-6">
+        <div className="rounded-xl border border-brand-border bg-brand-paper p-5 mb-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-brand-text">{socialMaterial.title}</h3>
@@ -113,7 +113,7 @@ function SocialPostCard({
   onCopy: (text: string, id: string) => void
 }) {
   return (
-    <div className="rounded-xl border border-brand-border bg-white overflow-hidden">
+    <div className="rounded-xl border border-brand-border bg-brand-paper overflow-hidden">
       <button
         onClick={onToggle}
         className="w-full px-5 py-4 text-left flex items-center justify-between hover:bg-neutral-50 transition-colors"

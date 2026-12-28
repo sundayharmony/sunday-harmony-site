@@ -313,7 +313,7 @@ export default function AdminConsultationsPage() {
       {error ? <p className="mb-4 text-sm text-red-700">{error}</p> : null}
       {note ? <p className="mb-4 text-sm text-brand-text">{note}</p> : null}
 
-      <form onSubmit={save} className="bg-white border border-brand-border rounded-xl p-5 mb-6 space-y-5">
+      <form onSubmit={save} className="bg-brand-paper border border-brand-border rounded-xl p-5 mb-6 space-y-5">
         <div className="rounded-xl bg-neutral-50 border border-brand-border px-4 py-3">
           <p className="text-sm font-semibold text-brand-text">{describeHours(enabled, start, end)}</p>
           <p className="text-xs text-brand-muted mt-1">
@@ -419,7 +419,7 @@ export default function AdminConsultationsPage() {
                     onChange={(event) =>
                       setStart((prev) => prev.map((value, index) => (index === weekday ? event.target.value : value)))
                     }
-                    className="w-full py-2 px-2 bg-white border border-brand-border rounded-lg text-sm"
+                    className="w-full py-2 px-2 bg-brand-paper border border-brand-border rounded-lg text-sm"
                   />
                   <p className="text-[11px] text-brand-dim text-center">to</p>
                   <input
@@ -429,7 +429,7 @@ export default function AdminConsultationsPage() {
                     onChange={(event) =>
                       setEnd((prev) => prev.map((value, index) => (index === weekday ? event.target.value : value)))
                     }
-                    className="w-full py-2 px-2 bg-white border border-brand-border rounded-lg text-sm"
+                    className="w-full py-2 px-2 bg-brand-paper border border-brand-border rounded-lg text-sm"
                   />
                 </div>
               ) : (
@@ -491,7 +491,7 @@ export default function AdminConsultationsPage() {
         </div>
       </form>
 
-      <div className="bg-white border border-brand-border rounded-xl overflow-hidden">
+      <div className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-brand-border flex items-center justify-between">
           <h2 className="text-sm font-bold text-brand-text">Upcoming</h2>
           <span className="text-xs text-brand-muted">{payload?.bookings.length ?? 0}</span>

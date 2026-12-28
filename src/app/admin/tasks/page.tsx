@@ -237,19 +237,19 @@ export default function AdminTasksPage() {
       {/* Summary Stats */}
       {selectedClientId && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          <div className="bg-white border border-brand-border rounded-lg p-4">
+          <div className="bg-brand-paper border border-brand-border rounded-lg p-4">
             <div className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-dim mb-1">Total</div>
             <div className="text-2xl font-bold text-brand-text">{stats.total}</div>
           </div>
-          <div className="bg-white border border-brand-border rounded-lg p-4">
+          <div className="bg-brand-paper border border-brand-border rounded-lg p-4">
             <div className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-dim mb-1">Completed</div>
             <div className="text-2xl font-bold text-brand-green">{stats.completed}</div>
           </div>
-          <div className="bg-white border border-brand-border rounded-lg p-4">
+          <div className="bg-brand-paper border border-brand-border rounded-lg p-4">
             <div className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-dim mb-1">In Progress</div>
             <div className="text-2xl font-bold text-blue-600">{stats.inProgress}</div>
           </div>
-          <div className="bg-white border border-brand-border rounded-lg p-4">
+          <div className="bg-brand-paper border border-brand-border rounded-lg p-4">
             <div className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-dim mb-1">Pending</div>
             <div className="text-2xl font-bold text-gray-600">{stats.pending}</div>
           </div>
@@ -358,7 +358,7 @@ export default function AdminTasksPage() {
 
       {/* Tasks List */}
       {selectedClientId ? (
-        <div className="bg-white border border-brand-border rounded-xl overflow-hidden shadow-sm">
+        <div className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden shadow-sm">
           {tasks.length === 0 ? (
             <div className="p-8 text-center text-brand-dim text-sm">
               No tasks for this client yet. Create one above.

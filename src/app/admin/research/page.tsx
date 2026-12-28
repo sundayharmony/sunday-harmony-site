@@ -72,7 +72,7 @@ export default function ResearchPage() {
         {marketData.map((stat) => (
           <div
             key={stat.label}
-            className="bg-white border border-brand-border rounded-xl p-4 text-center shadow-sm"
+            className="bg-brand-paper border border-brand-border rounded-xl p-4 text-center shadow-sm"
           >
             <div className="text-2xl font-extrabold text-accent mb-1">{stat.value}</div>
             <div className="text-[10px] font-bold uppercase tracking-wide text-brand-dim">{stat.label}</div>
@@ -104,7 +104,7 @@ export default function ResearchPage() {
           return (
             <div
               key={phase.id}
-              className="bg-white border border-brand-border rounded-xl overflow-hidden shadow-sm"
+              className="bg-brand-paper border border-brand-border rounded-xl overflow-hidden shadow-sm"
             >
               {/* Phase Header */}
               <button
