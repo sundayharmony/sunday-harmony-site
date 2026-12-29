@@ -37,7 +37,7 @@ export function checkedBounceSample(rows: Array<{ status: string; bounce_checked
   return { checked: checked.length, bounced: checked.filter((row) => row.status === 'bounced').length }
 }
 
-export type AuditSendLog = { leadId: string; step: number; status: string; sentAt: string }
+export type AuditSendLog = { leadId: string; step: number; status: string; sentAt: string; bounceCheckedAt?: string | null }
 
 export type AuditSenderStatus = {
   state: 'sending' | 'waiting' | 'paused' | 'stopped'
@@ -66,7 +66,9 @@ export function auditSenderStatus(
   rows: AuditSendLog[],
   repliedLeadIds: Set<string>,
   now: Date,
-  stopped = false
+  stopped = false,
+  /** Latest audit_sender_resumed event; on or after the last send day it clears the pause. */
+  resumedAt: string | null = null
 ): AuditSenderStatus {
   const today = easternDay(now).date
   const counted = rows.filter((row) => row.status !== 'failed')
@@ -85,7 +87,9 @@ export function auditSenderStatus(
   for (let i = 0; i < 7 && !isSendDay(next); i += 1) next = new Date(next.getTime() + DAY)
 
   const sendDayToday = isSendDay(now)
-  const paused = shouldPauseForBounces(last.length, lastDayBounced)
+  const sample = checkedBounceSample(last.map((row) => ({ status: row.status, bounce_checked_at: row.bounceCheckedAt })))
+  const resumed = Boolean(lastSendDay && resumedAt && easternDay(new Date(resumedAt)).date >= lastSendDay)
+  const paused = !resumed && shouldPauseForBounces(sample.checked, sample.bounced)
   return {
     state: stopped ? 'stopped' : paused ? 'paused' : sendDayToday ? 'sending' : 'waiting',
     sendDayToday,

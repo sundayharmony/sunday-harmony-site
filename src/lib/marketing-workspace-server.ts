@@ -91,18 +91,20 @@ async function leadActivity(id: string): Promise<WorkspaceActivity[]> {
 /** The free-audit email sequence's log, for the sales desk. Null when the table cannot be read. */
 async function loadAuditSender(repliedLeadIds: Set<string>, now: Date): Promise<AuditSenderStatus | null> {
   const db = getSupabase()
-  const [sends, settings] = await Promise.all([
-    db.from('audit_email_sends').select('lead_id, step, status, sent_at').order('sent_at', { ascending: false }).limit(5000),
+  const [sends, settings, resumed] = await Promise.all([
+    db.from('audit_email_sends').select('lead_id, step, status, sent_at, bounce_checked_at').order('sent_at', { ascending: false }).limit(5000),
     db.from('outreach_settings').select('kill_switch').eq('id', 1).maybeSingle(),
+    db.from('outreach_audit_events').select('created_at').eq('action', 'audit_sender_resumed').order('created_at', { ascending: false }).limit(1),
   ])
   if (sends.error) {
     console.error('audit sender status load error:', sends.error.message)
     return null
   }
-  const rows: AuditSendLog[] = ((sends.data || []) as Array<{ lead_id: string; step: number; status: string; sent_at: string }>)
-    .map((row) => ({ leadId: row.lead_id, step: row.step, status: row.status, sentAt: row.sent_at }))
+  const rows: AuditSendLog[] = ((sends.data || []) as Array<{ lead_id: string; step: number; status: string; sent_at: string; bounce_checked_at: string | null }>)
+    .map((row) => ({ leadId: row.lead_id, step: row.step, status: row.status, sentAt: row.sent_at, bounceCheckedAt: row.bounce_checked_at }))
   const stopped = envKillSwitchOn() || !settings.data || Boolean(settings.data.kill_switch)
-  return auditSenderStatus(rows, repliedLeadIds, now, stopped)
+  const resumedAt = (resumed.data?.[0]?.created_at as string | undefined) || null
+  return auditSenderStatus(rows, repliedLeadIds, now, stopped, resumedAt)
 }
 
 /** Everything the marketing workspace shows, scoped to what the role may see. */
