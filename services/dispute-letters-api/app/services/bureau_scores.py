@@ -121,12 +121,9 @@ def _token_is_plausible_score(text: str, start: int, end: int) -> bool:
     return True
 
 
-def _in_vantage_disclaimer(text: str, index: int) -> bool:
-    """True when index falls inside the generic tri-bureau VantageScore disclaimer."""
-    for match in _VANTAGE_DISCLAIMER.finditer(text):
-        if match.start() <= index <= match.end():
-            return True
-    return False
+def _vantage_disclaimer_spans(text: str) -> list[tuple[int, int]]:
+    """Where the generic tri-bureau VantageScore disclaimer appears. Scan once per text."""
+    return [match.span() for match in _VANTAGE_DISCLAIMER.finditer(text)]
 
 
 # Member PDF: the gauge number sits above "based on Experian/Equifax/TransUnion data".
@@ -144,7 +141,8 @@ _SCORE_SCALE = re.compile(r"300\D{0,20}500\D{0,20}600\D{0,20}660\D{0,20}850")
 
 
 def _in_score_scale(text: str, index: int) -> bool:
-    for match in _SCORE_SCALE.finditer(text):
+    # A scale label is under 100 characters, so only look around the index, not the whole file.
+    for match in _SCORE_SCALE.finditer(text, max(0, index - 100), index + 100):
         if match.start() <= index <= match.end():
             return True
     return False
@@ -339,9 +337,10 @@ def scores_from_text(text: str) -> BureauScores:
         return scores
 
     used_spans: set[tuple[int, int]] = set()
+    disclaimers = _vantage_disclaimer_spans(text)
     for attr, pattern in _BUREAU_PATTERNS:
         for match in pattern.finditer(text):
-            if _in_vantage_disclaimer(text, match.start()):
+            if any(start <= match.start() <= end for start, end in disclaimers):
                 continue
             # Shared "TransUnion Equifax Experian" headers must use triplet extractors,
             # not stamp the first nearby gauge onto every bureau.
@@ -472,7 +471,7 @@ def fill_missing_scores(
         if identityiq.can_parse(html):
             apply_scores_if_missing(current, identityiq.parse_scores(html))
         apply_scores_if_missing(current, scores_from_text(html))
-    if text:
+    if text and text != html:  # an HTML upload carries the same string in both
         apply_scores_if_missing(current, scores_from_text(text))
     combined = f"{html}\n{text}".strip()
     if file_name and combined:
