@@ -56,7 +56,7 @@ from app.services.letter_formatter import (
     letters_zip_bytes,
 )
 from app.services.letter_router import build_plan
-from app.services.report_analyzer import analyze_report_async
+from app.services.report_analyzer import analyze_report
 from app.services.report_refresh import recover_scores_from_storage, refresh_report_health
 from app.storage import write_temp_report
 from app.supabase_client import ping_supabase, supabase_env_configured
@@ -215,7 +215,7 @@ async def _run_analyze_job(session_id: str, storage_path: str, file_name: str, o
 
         if ocr_text.strip():
             doc = _browser_ocr_document(ocr_text, ext)
-            report = await analyze_report_async(doc, allow_fallback=True, file_name=file_name)
+            report = await asyncio.to_thread(analyze_report, doc, allow_fallback=True, file_name=file_name)
             update_session_report(session_id, report, file_type=doc.file_type)
             return {"status": "complete", "session_id": session_id, "report": report.model_dump()}
 
@@ -227,9 +227,13 @@ async def _run_analyze_job(session_id: str, storage_path: str, file_name: str, o
         try:
             async with _INGEST_SLOT:
                 doc = await asyncio.to_thread(ingest_file, temp_path)
+                # Parse off the event loop too: Render restarts the service, killing the
+                # job, when /health gets no answer for 5 seconds.
+                report = await asyncio.to_thread(
+                    analyze_report, doc, allow_fallback=True, file_name=file_name
+                )
         finally:
             heartbeat.cancel()
-        report = await analyze_report_async(doc, allow_fallback=True, file_name=file_name)
         update_session_report(session_id, report, file_type=doc.file_type)
         return {
             "status": "complete",
