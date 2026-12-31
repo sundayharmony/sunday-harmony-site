@@ -52,6 +52,8 @@ export default function PerformancePage() {
   const [client, setClient] = useState<ClientData | null>(null)
   const [activities, setActivities] = useState<ActivityEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [activityError, setActivityError] = useState(false)
 
   useEffect(() => {
     async function fetchData() {
@@ -62,8 +64,11 @@ export default function PerformancePage() {
         ])
         if (clientRes.ok) setClient(await clientRes.json())
         if (activityRes.ok) setActivities(await activityRes.json())
+        if (!clientRes.ok || !activityRes.ok) setLoadError(true)
+        if (!activityRes.ok) setActivityError(true)
       } catch {
-        // silently fail
+        setLoadError(true)
+        setActivityError(true)
       } finally {
         setLoading(false)
       }
@@ -89,6 +94,11 @@ export default function PerformancePage() {
       <div className="mb-8">
         <h1 className="font-serif text-3xl font-extrabold text-brand-text mb-2">Performance</h1>
         <p className="text-sm text-brand-muted">Track your marketing results and recent activity.</p>
+        {loadError && (
+          <p role="alert" className="mt-3 text-sm text-brand-red">
+            We couldn&rsquo;t load all of your performance details. Refresh to try again.
+          </p>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -169,7 +179,7 @@ export default function PerformancePage() {
         ) : (
           <div className="text-center py-8">
             <div className="text-3xl mb-2">📋</div>
-            <p className="text-sm text-brand-muted">No activity logged yet.</p>
+            <p className="text-sm text-brand-muted">{activityError ? 'Activity couldn\u2019t be loaded.' : 'No activity logged yet.'}</p>
             <p className="text-xs text-brand-dim mt-1">
               Your Sunday Harmony team will log work here as your campaign progresses.
             </p>
