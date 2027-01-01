@@ -45,6 +45,8 @@ export default function DashboardHome() {
   const [messages, setMessages] = useState<MessageData[]>([])
   const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [messagesError, setMessagesError] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -66,12 +68,14 @@ export default function DashboardHome() {
         if (onbRes.ok) {
           const onb = await onbRes.json()
           setOnboardingDone(onb?.completed || false)
-        } else {
-          setOnboardingDone(false)
         }
+        if (!msgRes.ok) setMessagesError(true)
+        if (!clientRes.ok || !msgRes.ok || !onbRes.ok) setLoadError(true)
       } catch (err) {
         if (!controller.signal.aborted) {
           console.error('Failed to load dashboard data', err)
+          setLoadError(true)
+          setMessagesError(true)
         }
       } finally {
         setLoading(false)
@@ -115,6 +119,11 @@ export default function DashboardHome() {
             ? "Here's what's happening with your credit repair."
             : "Here's what's happening with your marketing."}
         </p>
+        {loadError && (
+          <p role="alert" className="mt-3 text-sm text-brand-red">
+            We couldn&rsquo;t load all of your dashboard. Refresh to try again.
+          </p>
+        )}
       </div>
 
       {/* Onboarding Prompt */}
@@ -129,7 +138,7 @@ export default function DashboardHome() {
           </div>
           <a
             href="/dashboard/onboarding"
-            className="px-4 py-2 rounded-lg bg-brand-text text-white text-xs font-bold hover:bg-neutral-800 transition-all whitespace-nowrap"
+            className="inline-flex min-h-11 items-center px-4 py-2 rounded-lg bg-brand-text text-white text-xs font-bold hover:bg-neutral-800 transition-all whitespace-nowrap"
           >
             Get Started
           </a>
@@ -249,7 +258,7 @@ export default function DashboardHome() {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-brand-dim">No messages yet. Send your first message to start a conversation.</p>
+          <p className="text-xs text-brand-dim">{messagesError ? 'Messages couldn\u2019t be loaded.' : 'No messages yet. Send your first message to start a conversation.'}</p>
         )}
       </div>
 
