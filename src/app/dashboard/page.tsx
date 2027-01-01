@@ -51,6 +51,7 @@ export default function DashboardHome() {
   useEffect(() => {
     const controller = new AbortController()
     async function fetchData() {
+      let messagesRead = false
       try {
         const [clientRes, msgRes, onbRes] = await Promise.all([
           fetch('/api/dashboard/profile', { signal: controller.signal }),
@@ -64,6 +65,7 @@ export default function DashboardHome() {
         if (msgRes.ok) {
           const msgs = parseThreadPayload(await msgRes.json()).messages
           setMessages(msgs.slice(-3))
+          messagesRead = true
         }
         if (onbRes.ok) {
           const onb = await onbRes.json()
@@ -75,7 +77,7 @@ export default function DashboardHome() {
         if (!controller.signal.aborted) {
           console.error('Failed to load dashboard data', err)
           setLoadError(true)
-          setMessagesError(true)
+          if (!messagesRead) setMessagesError(true)
         }
       } finally {
         setLoading(false)
