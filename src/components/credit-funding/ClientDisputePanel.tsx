@@ -8,6 +8,9 @@ import {
   type DisputeRoundRow,
 } from '@/lib/dispute-letters/dispute-lifecycle'
 
+/** Same 4 MB cap as the server's validateClientFile (client-files-storage is server-only). */
+const CLIENT_FILE_MAX_BYTES = 4 * 1024 * 1024
+
 interface DisputesPayload {
   rounds: DisputeRoundRow[]
   responses: DisputeResponseRow[]
@@ -53,6 +56,10 @@ export default function ClientDisputePanel() {
   async function uploadResponse(roundId: string) {
     const file = pendingFiles[roundId]
     if (!file) return
+    if (file.size > CLIENT_FILE_MAX_BYTES) {
+      alert('That file is over 4 MB. Try a PDF, or a smaller photo of the letter.')
+      return
+    }
     setBusyRoundId(roundId)
     try {
       const fd = new FormData()
@@ -158,11 +165,14 @@ export default function ClientDisputePanel() {
               )}
 
               <div>
-                <label className="block text-xs font-medium text-brand-text mb-1">
+                <label htmlFor={`dispute-response-${round.id}`} className="block text-xs font-medium text-brand-text mb-1">
                   Upload bureau response
                 </label>
+                <p className="text-xs text-brand-dim mb-1">PDF or a photo of the letter, up to 4 MB.</p>
                 <input
+                  id={`dispute-response-${round.id}`}
                   type="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
                   disabled={busyRoundId === round.id}
                   onChange={(e) =>
                     setPendingFiles((prev) => ({
@@ -176,7 +186,7 @@ export default function ClientDisputePanel() {
                   type="button"
                   disabled={busyRoundId === round.id || !pendingFiles[round.id]}
                   onClick={() => void uploadResponse(round.id)}
-                  className="mt-2 rounded-lg px-3 py-1.5 text-xs font-semibold border border-brand-border bg-white hover:bg-neutral-50 disabled:opacity-50"
+                  className="mt-2 inline-flex min-h-11 items-center rounded-full px-4 text-xs font-semibold border border-brand-border bg-white hover:bg-neutral-50 disabled:opacity-50"
                 >
                   {busyRoundId === round.id ? 'Uploading…' : 'Upload response'}
                 </button>
